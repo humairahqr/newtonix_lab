@@ -1,0 +1,3157 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f4d">
+    <title>Makmal Simulasi | Hukum Gerakan Newton Kedua</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           Makmal Simulasi (Troli) — tema teal #367588
+           Daya = koral, jisim = teal, pecutan = hijau
+           ========================================================= */
+        :root {
+            --teal-900: #173f4d;
+            --teal-800: #235a6c;
+            --teal-600: #367588;
+            --teal-500: #4a90a5;
+            --teal-200: #b8d6df;
+            --teal-100: #dcebf0;
+            --teal-50:  #eef6f8;
+            --paper:    #f6fafb;
+            --ink:      #12303b;
+            --muted:    #56737e;
+            --force:    #e8795a;
+            --force-dk: #c95f42;
+            --force-tint: #fdeee9;
+            --amber:    #f4bd50;
+            --blue:     #367588;   /* teal blue tema: digunakan untuk pilihan barang */
+            --blue-dk:  #235a6c;
+            --blue-tint:#e3f1f5;
+            --shadow:   0 8px 24px rgba(23, 63, 77, 0.07);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Figtree', 'Segoe UI', Arial, sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, .brand strong, .observation-formula, .acceleration-display strong,
+        .panel-title, .sub-title, .mass-total span {
+            font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif;
+        }
+
+        button { font: inherit; }
+
+        :focus-visible {
+            outline: 3px solid var(--force);
+            outline-offset: 3px;
+            border-radius: 6px;
+        }
+
+        /* ---------- NAVBAR (satu baris) ---------- */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            padding: 9px clamp(20px, 3vw, 40px);
+            background: rgba(23, 63, 77, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--teal-600);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        }
+
+        .brand-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+        .brand-text { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .brand strong { font-size: 1.1rem; line-height: 1.2; }
+        .brand small  { font-size: 0.82rem; color: var(--teal-200); }
+
+        .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+        .nav-links a {
+            padding: 8px 14px;
+            border-radius: 10px;
+            color: #d7e9ef;
+            text-decoration: none;
+            font-size: 0.93rem;
+            font-weight: 600;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .nav-links a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .nav-links a.active { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+        /* ---------- TAJUK ---------- */
+        .simulation-intro {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 34px clamp(20px, 3vw, 40px) 18px;
+        }
+
+        .eyebrow {
+            padding: 7px 17px;
+            border-radius: 999px;
+            background: var(--teal-100);
+            color: var(--teal-800);
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .simulation-intro h2 {
+            font-size: clamp(1.85rem, 3vw, 2.65rem);
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+        }
+
+        .simulation-intro p {
+            max-width: 760px;
+            color: var(--muted);
+            font-size: 1.04rem;
+            line-height: 1.6;
+        }
+
+        /* ---------- SUSUN ATUR (ikut lakaran) ---------- */
+        .app-main {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 8px clamp(20px, 3vw, 40px) 30px;
+            flex: 1;
+        }
+
+        /* Atas: animasi + graf di kiri, parameter + barang di kanan */
+        .top-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(0, 1.1fr);
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .left-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+        .left-col .simulation-panel { flex: 0 0 auto; }
+        .left-col .data-panel { flex: 1; }
+
+        /* Bawah: graf (kiri) | pemerhatian (tengah) | formula & pengiraan (kanan) */
+        .lower-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .95fr);
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .lower-layout .obs-row { grid-template-columns: 1fr; gap: 10px; }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+            padding: 18px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 22px;
+            background: #fff;
+            box-shadow: var(--shadow);
+        }
+
+        /* ---------- TAJUK PANEL + IKON 3D ---------- */
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+            color: var(--ink);
+        }
+
+        .title-icon {
+            display: inline-grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 34px;
+            height: 34px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 24%, #62767f 0%, #1d2d34 52%, #0a1216 100%);
+            box-shadow:
+                0 0 0 1.5px rgba(18, 48, 59, 0.28),
+                0 5px 10px rgba(11, 19, 23, 0.30),
+                0 2px 3px rgba(11, 19, 23, 0.25),
+                inset 0 2px 2px rgba(255, 255, 255, 0.38),
+                inset 0 -4px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .title-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: #fff;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+        }
+
+        /* Tajuk kecil dalam panel: ikon biasa (bukan 3D) */
+        .sub-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .p-ico { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+        .p-ico.force { stroke: var(--force-dk); }
+        .p-ico.mass, .p-ico.bag { stroke: var(--teal-800); }
+
+        /* ---------- SIMULASI ---------- */
+        .simulation-panel { gap: 12px; padding: 18px 20px; }
+
+        .simulation-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .title-row { display: flex; align-items: center; gap: 10px; }
+        .simulation-header .panel-title { font-size: 1.2rem; }
+
+        .acceleration-display {
+            min-width: 156px;
+            padding: 7px 16px 8px;
+            border-radius: 16px;
+            background: var(--teal-900);
+            text-align: right;
+            line-height: 1.1;
+            box-shadow: 0 6px 14px rgba(23, 63, 77, 0.25);
+        }
+
+        .acceleration-display small { display: block; margin-bottom: 2px; font-size: 0.74rem; color: var(--teal-200); }
+        .acceleration-display strong { font-size: 1.3rem; font-weight: 800; color: #fff; white-space: nowrap; }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 18px;
+            background: #dcebf0;
+            border: 1.5px solid var(--teal-100);
+        }
+
+        #simulationCanvasHost { width: 100%; line-height: 0; }
+        #simulationCanvasHost canvas { display: block; width: 100% !important; height: auto !important; }
+
+        /* ---------- BUTANG KAWALAN ---------- */
+        .simulation-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            min-height: 54px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: var(--teal-900);
+            color: #fff;
+        }
+
+        .play-btn, .pause-btn, .reset-sim-btn, .simulation-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            color: var(--teal-900);
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .play-btn { background: var(--force); color: #2a0f08; }
+        .play-btn:hover { background: #f08a6d; transform: translateY(-1px); }
+
+        .pause-btn:hover, .reset-sim-btn:hover, .simulation-icon-btn:hover, .record-btn:hover {
+            background: var(--teal-100);
+            transform: translateY(-1px);
+        }
+
+        .record-btn {
+            position: relative;
+            height: 38px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 999px;
+            background: #fff;
+            color: var(--teal-900);
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        /* Tooltip bila hover butang Rekod */
+        .record-btn::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            width: 230px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-align: left;
+            box-shadow: 0 10px 24px rgba(23, 63, 77, 0.25);
+            opacity: 0;
+            visibility: hidden;
+            transform: translate(-50%, 4px);
+            transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .record-btn:hover::after, .record-btn:focus-visible::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+        .simulation-icon-btn svg {
+            width: 19px;
+            height: 19px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .reset-sim-btn { margin-left: auto; }
+
+        .run-status {
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--teal-50);
+            color: var(--teal-800);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .run-status.done { background: var(--force-tint); color: var(--force-dk); }
+
+        /* ---------- PANDUAN (ikon kecil, muncul bila hover) ---------- */
+        .help-wrap { position: relative; }
+
+        .help-btn {
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border: 1.5px solid var(--teal-200);
+            border-radius: 50%;
+            background: var(--teal-50);
+            color: var(--teal-800);
+            cursor: pointer;
+            animation: helpPulse 2.6s ease-out 3;
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+
+        .help-btn:hover, .help-wrap.open .help-btn { background: var(--teal-600); color: #fff; transform: scale(1.08); }
+        .help-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        @keyframes helpPulse {
+            0%   { box-shadow: 0 0 0 0 rgba(54, 117, 136, 0.45); }
+            80%, 100% { box-shadow: 0 0 0 10px rgba(54, 117, 136, 0); }
+        }
+
+        .help-pop {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            z-index: 60;
+            width: min(430px, calc(100vw - 40px));
+            padding: 16px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 18px 40px rgba(23, 63, 77, 0.24);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(6px);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+        }
+
+        .help-pop::before { content: ""; position: absolute; top: -14px; left: 0; right: 0; height: 14px; }
+
+        .help-wrap:hover .help-pop,
+        .help-wrap:focus-within .help-pop,
+        .help-wrap.open .help-pop { opacity: 1; visibility: visible; transform: none; }
+
+        .help-title { font-family: 'Bricolage Grotesque', 'Segoe UI', sans-serif; font-weight: 800; font-size: 1rem; margin-bottom: 10px; }
+
+        .help-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 999px; background: var(--teal-50); }
+
+        .help-tab {
+            padding: 8px 6px;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--teal-800);
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .help-tab.active { background: var(--teal-600); color: #fff; box-shadow: 0 3px 8px rgba(54, 117, 136, 0.35); }
+        .help-tab[data-exp="B"].active { background: var(--force); }
+
+        .help-pane { display: none; margin-top: 12px; }
+        .help-pane.active { display: block; }
+
+        .help-keep {
+            display: inline-block;
+            margin-bottom: 8px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: var(--force-tint);
+            color: var(--force-dk);
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .help-pane[data-exp="B"] .help-keep { background: var(--teal-100); color: var(--teal-800); }
+
+        .help-steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 7px; }
+
+        .help-steps li {
+    counter-increment: s;
+    display: flex;
+    align-items: flex-start;   /* sebelum ini center */
+    gap: 10px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--teal-900);
+}
+
+.help-steps li::before {
+    content: counter(s);
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    margin-top: -2px;          /* sejajarkan dengan baris pertama teks */
+    border-radius: 50%;
+    background: var(--teal-900);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+        .help-foot { margin-top: 11px; padding-top: 10px; border-top: 1.5px dashed var(--teal-100); color: var(--muted); font-size: 0.8rem; }
+
+        /* ---------- PARAMETER ---------- */
+        .parameter { display: flex; flex-direction: column; gap: 7px; padding: 14px; border: 1.5px solid var(--teal-100); border-radius: 18px; }
+        .parameter-title { display: flex; justify-content: space-between; align-items: center; }
+        .parameter-title b { font-family: 'Bricolage Grotesque', 'Segoe UI', sans-serif; font-size: 1.05rem; color: var(--force-dk); }
+
+        input[type=range] { width: 100%; cursor: pointer; }
+        .parameter.force input[type=range] { accent-color: var(--force); }
+
+        .range-values { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+
+        .mass-card {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 14px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 18px;
+            background: var(--teal-50);
+        }
+
+        .mass-total { display: flex; align-items: baseline; gap: 6px; color: var(--teal-900); }
+        .mass-total span { font-size: 2.1rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+        .mass-total small { font-size: 1rem; font-weight: 700; color: var(--teal-800); }
+
+        .mass-break { display: flex; flex-direction: column; gap: 3px; font-size: 0.86rem; color: var(--muted); }
+        .mass-break div { display: flex; justify-content: space-between; }
+        .mass-break b { color: var(--ink); }
+
+        .capacity { height: 12px; border-radius: 999px; background: #fff; border: 1.5px solid var(--teal-100); overflow: hidden; }
+        .capacity-fill { height: 100%; width: 14%; border-radius: 999px; background: var(--teal-600); transition: width 0.3s ease, background 0.3s ease; }
+        .capacity-note { font-size: 0.78rem; color: var(--muted); }
+
+        /* ---------- RAK BARANG ---------- */
+        .section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .mini-btn {
+            padding: 7px 14px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--teal-800);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .mini-btn:hover { background: var(--teal-50); border-color: var(--teal-500); }
+
+        .shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+
+        .item-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 8px 6px 10px;
+            position: relative;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 18px;
+            background: #fff;
+            transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .item-card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(23, 63, 77, 0.1); }
+        .item-card.active { border-color: var(--blue); background: linear-gradient(180deg, #f5fafb 0%, var(--blue-tint) 100%); box-shadow: 0 0 0 3px rgba(54, 117, 136, 0.18); }
+
+        .item-art-wrap { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 78px; }
+        .item-art { filter: drop-shadow(0 4px 4px rgba(23, 63, 77, 0.2)); transition: transform 0.2s ease; }
+        .item-card:hover .item-art { transform: scale(1.08) rotate(-2deg); }
+        .item-art svg { display: block; width: 100%; height: 100%; }
+        .item-name { margin-top: 2px; font-weight: 700; font-size: 0.88rem; text-align: center; line-height: 1.2; }
+
+        .item-kg {
+            padding: 1px 10px;
+            border-radius: 999px;
+            background: var(--teal-100);
+            color: var(--teal-800);
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .stepper { display: flex; align-items: center; gap: 9px; margin-top: 6px; }
+
+        .step-btn {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 50%;
+            background: var(--blue);
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .step-btn:hover:not(:disabled) { background: var(--blue-dk); transform: scale(1.08); }
+        .step-btn:active:not(:disabled) { transform: scale(0.94); }
+        .step-btn:disabled { background: var(--teal-100); color: #8fb0bb; cursor: not-allowed; }
+
+        .count { min-width: 20px; text-align: center; font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+        .note { color: var(--muted); font-size: 0.8rem; }
+
+        /* Bila barang dipilih: kad menjadi biru, kiraan jadi lencana biru, dan popup +kg timbul */
+        .item-card.active .item-kg { background: #cfe6ed; color: var(--blue-dk); }
+        .item-card.active .count { min-width: 28px; padding: 0 7px; border-radius: 999px; background: var(--blue); color: #fff; }
+        .item-card.pop { animation: cardPop 0.45s ease; }
+
+        @keyframes cardPop {
+            0%   { transform: scale(1); }
+            35%  { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .pop-bubble {
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            z-index: 5;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #4a90a5 0%, var(--blue-dk) 100%);
+            color: #fff;
+            font-size: 0.86rem;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 6px 14px rgba(35, 90, 108, 0.4);
+            pointer-events: none;
+            transform: translateX(-50%);
+            animation: bubbleUp 0.9s ease-out forwards;
+        }
+
+        .pop-bubble.minus { background: linear-gradient(180deg, #8fb0bb 0%, #5f8795 100%); box-shadow: 0 6px 14px rgba(70, 105, 120, 0.35); }
+
+        @keyframes bubbleUp {
+            0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+            20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+            100% { opacity: 0; transform: translate(-50%, -38px) scale(1); }
+        }
+
+        .mass-total span.flash { animation: massFlash 0.7s ease; }
+
+        @keyframes massFlash {
+            0%   { color: var(--teal-900); transform: scale(1); }
+            30%  { color: var(--teal-500); transform: scale(1.18); }
+            100% { color: var(--teal-900); transform: scale(1); }
+        }
+
+        /* ---------- GRAF ---------- */
+        .graph-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .graph-tab {
+            padding: 9px 6px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 10px;
+            background: #fff;
+            color: var(--teal-800);
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+        }
+
+        .graph-tab:hover { transform: translateY(-1px); border-color: var(--teal-500); }
+
+        .graph-tab.active {
+            background: linear-gradient(180deg, var(--teal-600) 0%, var(--teal-800) 100%);
+            color: #fff;
+            border-color: var(--teal-800);
+        }
+
+        .force-graph-container {
+            position: relative;
+            flex: 1 1 340px;
+            min-height: 340px;
+            overflow: hidden;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f9fcfd 0%, var(--teal-50) 100%);
+        }
+
+        #forceGraphCanvas { position: absolute; inset: 0; }
+        #forceGraphCanvas canvas { display: block; width: 100% !important; height: 100% !important; }
+
+        .graph-legend {
+            display: grid;
+            grid-template-columns: 20px 1fr;
+            column-gap: 8px;
+            row-gap: 7px;
+            align-items: center;
+            padding: 2px 3px 0;
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+
+        .legend-icon { display: flex; align-items: center; justify-content: center; width: 20px; }
+        .legend-text { line-height: 1.3; }
+
+        .legend-dot, .legend-rec { position: relative; display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+        .legend-dot::after, .legend-rec::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #fff; }
+        .legend-dot { background: rgb(232, 121, 90); box-shadow: 0 0 0 4.5px rgba(232, 121, 90, 0.27); }
+        .legend-rec { background: rgb(54, 117, 136); box-shadow: 0 0 0 4.5px rgba(54, 117, 136, 0.27); }
+        .legend-line { display: inline-block; width: 18px; height: 3px; border-radius: 3px; background: var(--teal-600); }
+
+        .graph-caption { color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+
+        /* ---------- FORMULA & PENGIRAAN ---------- */
+        .formula-card { padding: 14px; border-radius: 16px; background: var(--teal-50); text-align: center; }
+        .formula-main { margin-bottom: 4px; font-size: 1.35rem; font-weight: 800; color: var(--teal-900); }
+        .formula-equation { display: flex; justify-content: center; align-items: center; gap: 5px; }
+        .formula-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+        .math-fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            vertical-align: middle;
+            min-width: 27px;
+            margin: 0 4px;
+            font-size: 0.92em;
+            line-height: 1.08;
+            text-align: center;
+        }
+
+        .fraction-top, .fraction-bottom { display: block; padding: 1px 6px; white-space: nowrap; }
+        .fraction-top { border-bottom: 1.7px solid currentColor; padding-bottom: 3px; }
+        .fraction-bottom { padding-top: 3px; }
+
+        .calculation {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border-left: 4px solid var(--teal-600);
+            background: var(--paper);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .calculation .calc-line { display: flex; align-items: center; gap: 6px; min-height: 27px; margin: 2px 0; }
+        .calculation .calc-note { margin: -2px 0 2px; color: var(--muted); font-size: 0.76rem; }
+        .calculation sub { font-size: 0.72em; line-height: 0; vertical-align: sub; }
+        .calculation .calc-total { font-weight: 700; color: var(--teal-800); }
+        .calculation .math-fraction { font-size: 0.95em; min-width: 34px; }
+        .calculation .calc-result { color: var(--teal-800); font-weight: 800; }
+
+        /* ---------- PEMERHATIAN (bar lebar, dua baris atas-bawah) ---------- */
+        .observation-bar { gap: 12px; }
+        .obs-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .obs-row {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 14px 16px 14px 20px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        /* Jalur penanda di kiri: koral = daya, teal = jisim (warna sama seperti di seluruh halaman) */
+        .obs-row::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: var(--force);
+        }
+
+        .obs-row.mass-row::before { background: var(--teal-600); }
+
+        .observation-rule {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 14px;
+            border: 1.5px solid var(--teal-100);
+            border-radius: 999px;
+            background: var(--teal-50);
+        }
+
+        .observation-formula { color: var(--teal-900); font-size: 1.05rem; font-weight: 800; }
+
+        .observation-condition {
+            padding-left: 10px;
+            border-left: 1.5px solid var(--teal-200);
+            color: var(--muted);
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+
+        .obs-row p { margin: 0; color: var(--ink); font-size: 0.98rem; line-height: 1.65; }
+
+        /* Penanda gaya pen penyerlah di bawah teks: kemas, tiada ruang tambahan */
+        .keyword-force, .keyword-mass, .keyword-accel { padding: 0; font-weight: 800; }
+        .keyword-force { color: var(--force-dk); background: linear-gradient(transparent 60%, rgba(232, 121, 90, 0.28) 60%); }
+        .keyword-mass  { color: var(--teal-800); background: linear-gradient(transparent 60%, rgba(54, 117, 136, 0.26) 60%); }
+        .keyword-accel { color: #14683f; background: linear-gradient(transparent 60%, rgba(34, 150, 90, 0.26) 60%); }
+
+        /* ---------- JADUAL DATA ---------- */
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .table-wrap { overflow-x: auto; border: 1.5px solid var(--teal-100); border-radius: 14px; }
+        .data-table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 0.92rem; }
+        .data-table th, .data-table td { padding: 8px 10px; text-align: center; border-bottom: 1.5px solid var(--teal-100); }
+        .data-table th { background: var(--teal-50); color: var(--teal-800); font-weight: 700; }
+        .data-table td.empty { color: var(--muted); padding: 16px; }
+        .data-table td:last-child { font-weight: 800; color: #14683f; }
+        .table-wrap .data-table tr:last-child td { border-bottom: 0; }
+        .panel-subtitle { color: var(--muted); font-size: .82rem; margin-top: 3px; }
+
+        /* ---------- FOOTER ---------- */
+        footer {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 16px clamp(20px, 3vw, 40px);
+            background: var(--teal-900);
+            color: var(--teal-200);
+            font-size: 0.85rem;
+        }
+
+        /* ---------- RESPONSIF ---------- */
+        @media (max-width: 1100px) {
+            .top-layout { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+            .lower-layout { grid-template-columns: 1fr 1fr; }
+            .lower-layout .graph-panel { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 800px) {
+            .top-layout, .lower-layout { grid-template-columns: minmax(0, 1fr); }
+            .lower-layout .graph-panel { grid-column: auto; }
+            .force-graph-container { min-height: 280px; flex-basis: 280px; }
+            .obs-row { grid-template-columns: 1fr; gap: 10px; }
+            .acceleration-display { min-width: 130px; padding: 7px 10px; }
+            .acceleration-display strong { font-size: 1.05rem; }
+            .help-pop { left: -10px; }
+        }
+
+        @media (max-width: 600px) {
+            .simulation-intro { gap: 9px; padding-top: 25px; padding-bottom: 14px; }
+            .simulation-intro h2 { font-size: 1.8rem; }
+            .simulation-intro p { font-size: 0.94rem; }
+            .app-main { gap: 14px; padding-left: 14px; padding-right: 14px; }
+            .simulation-panel, .parameter-panel { padding: 14px; }
+        }
+
+        @media (max-width: 600px) {
+            .navbar { flex-direction: column; align-items: flex-start; gap: 12px; position: relative; }
+            .brand-text { gap: 6px; }
+            .nav-links { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
+            .nav-links a { flex-shrink: 0; white-space: nowrap; }
+            .simulation-controls { gap: 7px; padding: 8px; border-radius: 20px; }
+            .record-btn { padding: 0 12px; }
+            .legend-text { font-size: 0.7rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Set ikon SVG -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.4 11.5a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 7H6"/></symbol>
+        <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+        <symbol id="i-mass" viewBox="0 0 24 24"><path d="M7 9h10l2.5 11h-15z"/><circle cx="12" cy="5.5" r="2.2"/></symbol>
+        <symbol id="i-force" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+        <symbol id="i-graph" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m7.5 15 3.5-4 3 3 4.5-6"/></symbol>
+        <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H7l5.5 7L7 19h11"/></symbol>
+        <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 4M12 17.5h.01"/></symbol>
+        <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></symbol>
+    </defs>
+</svg>
+
+<header class="navbar">
+    <a href="index.html" class="brand">
+        <span class="brand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-atom"/></svg></span>
+        <span class="brand-text">
+            <strong>Newton's Second Law</strong>
+            <small>Force &amp; Acceleration</small>
+        </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="index.html">Laman Utama</a>
+        <a href="lesson_plan.html">Rancangan Pengajaran</a>
+        <a href="simulation.html" class="active">Makmal Simulasi</a>
+    </nav>
+</header>
+
+<section class="simulation-intro">
+    <span class="eyebrow">Makmal Fizik Interaktif</span>
+    <h2>Tolak troli dan lihat pecutannya!</h2>
+    <p>Kaji hubungan daya, jisim dan pecutan berdasarkan Hukum Gerakan Newton Kedua.</p>
+</section>
+
+<main class="app-main">
+
+    <!-- BARIS 1: ANIMASI + JADUAL DATA (kiri) | PARAMETER & BARANG (kanan) -->
+    <div class="top-layout">
+        <div class="left-col">
+            <section class="panel simulation-panel">
+        <div class="simulation-header">
+            <div class="title-row">
+                <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cart"/></svg></span>Simulasi Troli</div>
+
+                <div class="help-wrap" id="helpWrap">
+                    <button type="button" class="help-btn" id="helpBtn" aria-label="Panduan eksperimen" aria-haspopup="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help"/></svg>
+                    </button>
+                    <div class="help-pop" role="dialog" aria-label="Panduan eksperimen">
+                        <div class="help-title">Panduan eksperimen</div>
+                        <div class="help-tabs" role="tablist">
+                            <button type="button" class="help-tab active" data-exp="A" role="tab">A · Daya &amp; Pecutan</button>
+                            <button type="button" class="help-tab" data-exp="B" role="tab">B · Jisim &amp; Pecutan</button>
+                        </div>
+
+                        <div class="help-pane active" data-exp="A">
+                            <span class="help-keep">Kekalkan: jisim, m</span>
+                            <ol class="help-steps">
+                                <li>Pilih barang untuk tetapkan jisim, m.</li>
+                                <li>Gerakkan gelangsar untuk menetapkan daya tolakan, F.</li>
+                                <li>Tekan butang ▶ dan tunggu simulasi selesai.</li>
+                                <li>Tekan ＋ Rekod bacaan untuk simpan F, m dan a dalam jadual.</li>
+                                <li>Ubah nilai daya tolakan, F sahaja dengan menggerakkan gelangsar tanpa mengubah jisim.</li>
+                                <li>Ulang langkah 3 hingga 5 sekurang-kurangnya 4 kali, kemudian lihat graf a melawan F.</li>
+                            </ol>
+                        </div>
+
+                        <div class="help-pane" data-exp="B">
+                            <span class="help-keep">Kekalkan: daya, F</span>
+                            <ol class="help-steps">
+                                <li>Gerakkan gelangsar untuk menetapkandaya tolakan, F.</li>
+                                <li>Tekan butang ＋ atau − pada barang untuk ubah jisim, m.</li>
+                                <li>Tekan butang ▶ dan tunggu simulasi selesai.</li>
+                                <li>Tekan ＋ Rekod bacaan untuk simpan F, m dan a dalam jadual.</li>
+                                <li>Ubah nilai jisim, m sahaja dengan menambah atau mengeluarkan barang.</li>
+                                <li>Ulang langkah 3 hingga 5 sekurang-kurangnya 4 kali, kemudian pilih graf a melawan 1/m.</li>
+                            </ol>
+                        </div>
+
+                        <p class="help-foot">Rekod bacaan hanya boleh dibuat selepas simulasi selesai.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="acceleration-display">
+                <small>Pecutan Semasa</small>
+                <strong id="accelerationValue">2.00 m s⁻²</strong>
+            </div>
+        </div>
+
+        <div class="game-area"><div id="simulationCanvasHost"></div></div>
+
+        <div class="simulation-controls">
+            <button class="play-btn" id="playButton" aria-label="Mula simulasi" title="Mula simulasi">▶</button>
+            <button class="pause-btn" id="pauseButton" aria-label="Jeda simulasi" title="Jeda simulasi">Ⅱ</button>
+            <button class="record-btn" id="recordButton" data-tip="Simpan bacaan F, m dan a ke dalam jadual selepas simulasi selesai.">＋ Rekod bacaan</button>
+            <button type="button" class="simulation-icon-btn" id="soundButton" aria-label="Matikan bunyi" aria-pressed="true" title="Matikan bunyi">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M18.5 6.5a9 9 0 0 1 0 11"/></svg>
+            </button>
+            <button type="button" class="simulation-icon-btn" id="characterButton" aria-label="Tukar karakter" aria-pressed="false" title="Tukar karakter">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M17 7h4m-2-2 2 2-2 2M21 16h-4m2-2-2 2 2 2"/></svg>
+            </button>
+            <button class="reset-sim-btn" id="resetButton" aria-label="Tetapkan semula simulasi" title="Set semula">↻</button>
+        </div>
+
+        <p class="run-status" id="runStatus">Laraskan parameter, kemudian tekan Mula untuk menjalankan simulasi.</p>
+    </section>
+
+            <!-- JADUAL DATA -->
+            <section class="panel data-panel">
+        <div class="section-head">
+            <div>
+                <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-table"/></svg></span>Jadual Data Eksperimen</div>
+                <p class="panel-subtitle">Bacaan yang disimpan melalui butang Rekod bacaan.</p>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="mini-btn" id="copyTable">Salin jadual</button>
+                <button type="button" class="mini-btn" id="clearTable">Padam semua</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Bil.</th><th>F (N)</th><th>m (kg)</th><th>a (m s⁻²)</th></tr></thead>
+                <tbody id="dataBody"></tbody>
+            </table>
+        </div>
+    </section>
+        </div>
+
+        <section class="panel parameter-panel">
+            <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"/></svg></span>Parameter</div>
+
+            <div class="parameter force">
+                <div class="parameter-title">
+                    <span class="sub-title"><svg class="p-ico force" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-force"/></svg>Daya tolakan, F</span>
+                    <b id="forceLabel">40 N</b>
+                </div>
+                <input type="range" id="forceSlider" min="0" max="100" value="40" aria-label="Daya dalam newton">
+                <div class="range-values"><span>0 N</span><span>100 N</span></div>
+            </div>
+
+            <div class="mass-card">
+                <div class="sub-title"><svg class="p-ico mass" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mass"/></svg>Jisim, m</div>
+                <div class="mass-total"><span id="massTotal">20</span><small>kg</small></div>
+                <div class="mass-break">
+                    <div><span>Jisim troli kosong</span><b>10 kg</b></div>
+                    <div><span>Jumlah jisim barang</span><b id="itemsMass">10 kg</b></div>
+                </div>
+                <div class="capacity" aria-hidden="true"><div class="capacity-fill" id="capacityFill"></div></div>
+                <p class="capacity-note" id="capacityNote">20 daripada 100 kg</p>
+            </div>
+
+            <div class="section-head">
+                <div class="sub-title"><svg class="p-ico bag" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg>Pilih barang</div>
+                <button type="button" class="mini-btn" id="clearCart">Kosongkan troli</button>
+            </div>
+            <div class="shelf-grid" id="shelfGrid"></div>
+            <p class="note">Geseran diabaikan. Kapasiti maksimum troli ialah 100 kg.</p>
+        </section>
+    </div>
+
+    <!-- BARIS 2: GRAF (kiri) | PEMERHATIAN (tengah) | FORMULA & PENGIRAAN (kanan) -->
+    <div class="lower-layout">
+        <section class="panel graph-panel">
+            <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"/></svg></span>Graf Pecutan</div>
+            <div class="graph-tabs" role="tablist" aria-label="Pilih graf pecutan">
+                <button type="button" class="graph-tab active" id="graphForceTab" role="tab" aria-selected="true">a melawan F</button>
+                <button type="button" class="graph-tab" id="graphMassTab" role="tab" aria-selected="false">a melawan 1/m</button>
+            </div>
+            <div class="force-graph-container" id="forceGraph"><div id="forceGraphCanvas"></div></div>
+            <div class="graph-legend" aria-label="Petunjuk graf">
+                <span class="legend-icon"><i class="legend-dot"></i></span><span class="legend-text" id="graphPointLegend">Titik oren: Nilai semasa (a, F)</span>
+                <span class="legend-icon"><i class="legend-line"></i></span><span class="legend-text" id="graphLineLegend">Garis biru: Hubungan a ∝ F</span>
+                <span class="legend-icon"><i class="legend-rec"></i></span><span class="legend-text">Titik biru: Bacaan yang direkod</span>
+            </div>
+            <p class="graph-caption" id="graphCaption">Jisim dikekalkan tetap. Ubah daya untuk melihat perubahan pecutan.</p>
+        </section>
+
+        <section class="panel observation-bar">
+        <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/></svg></span>Pemerhatian</div>
+        <div class="obs-list">
+            <div class="obs-row">
+                <div class="observation-rule"><span class="observation-formula">a ∝ F</span><span class="observation-condition">Jisim tetap</span></div>
+                <p>Apabila <strong class="keyword-force">DAYA bertambah</strong>, maka <strong class="keyword-accel">PECUTAN bertambah</strong>.</p>
+            </div>
+            <div class="obs-row mass-row">
+                <div class="observation-rule inverse"><span class="observation-formula">a ∝ 1/m</span><span class="observation-condition">Daya tetap</span></div>
+                <p>Apabila <strong class="keyword-mass">JISIM bertambah</strong>, maka <strong class="keyword-accel">PECUTAN berkurang</strong>.</p>
+            </div>
+        </div>
+    </section>
+
+        <section class="panel formula-panel">
+            <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sigma"/></svg></span>Formula</div>
+            <div class="formula-card">
+                <div class="formula-main">F = ma</div>
+                <div class="formula-main formula-equation"><span>a =</span><span class="math-fraction" aria-label="F bahagi m"><span class="fraction-top">F</span><span class="fraction-bottom">m</span></span></div>
+                <div class="formula-desc">F = daya (N)<br>m = jisim (kg)<br>a = pecutan (m s⁻²)</div>
+            </div>
+            <div class="panel-title"><span class="title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calc"/></svg></span>Langkah Pengiraan</div>
+            <div class="calculation" id="calculation"></div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <span>Newtonix Lab Simulation</span>
+    <span>KSSM Fizik Tingkatan 4 · ABM Digital</span>
+</footer>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+<script>
+    // =========================================================
+    // DATA TETAP
+    // =========================================================
+    const TROLLEY_KG = 10;     // jisim troli kosong
+    const MAX_KG = 100;        // kapasiti maksimum (troli + barang)
+    const RUN_TIME = 5;        // tempoh satu larian (saat)
+    const PX_PER_M = 22;       // skala visual: piksel bagi setiap meter
+
+    // Ruang maya animasi (diskalakan mengikut lebar sebenar)
+    const SIM = { W: 700, H: 410, FLOOR_TOP: 262, FLOOR_Y: 328, TROLLEY_X: 540, CHAR_X: 270 };
+
+    // ---------- Lukisan SVG barang: comel dengan muka, saiz ikut berat ----------
+    const S = 'stroke="#173f4d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+    const S2 = 'stroke="#173f4d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+    const T = (x, y, size, fill, str) =>
+        `<text x="${x}" y="${y}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${size}" fill="${fill}">${str}</text>`;
+    const svgWrap = (inner) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">${inner}</svg>`;
+
+    // Muka kartun comel: mata berkilat, senyum dan pipi merah jambu
+    const FACE = (cx, cy, s = 1) => {
+        const n = v => Math.round(v * 100) / 100;
+        return `
+        <ellipse cx="${n(cx - 7 * s)}" cy="${n(cy)}" rx="${n(2.6 * s)}" ry="${n(3.2 * s)}" fill="#173f4d"/>
+        <ellipse cx="${n(cx + 7 * s)}" cy="${n(cy)}" rx="${n(2.6 * s)}" ry="${n(3.2 * s)}" fill="#173f4d"/>
+        <circle cx="${n(cx - 6.2 * s)}" cy="${n(cy - 1.2 * s)}" r="${n(0.95 * s)}" fill="#fff"/>
+        <circle cx="${n(cx + 7.8 * s)}" cy="${n(cy - 1.2 * s)}" r="${n(0.95 * s)}" fill="#fff"/>
+        <path d="M${n(cx - 3.5 * s)} ${n(cy + 4.5 * s)}q${n(3.5 * s)} ${n(3.6 * s)} ${n(7 * s)} 0" fill="none" stroke="#173f4d" stroke-width="${n(1.6 * s)}" stroke-linecap="round"/>
+        <ellipse cx="${n(cx - 12 * s)}" cy="${n(cy + 4 * s)}" rx="${n(3.2 * s)}" ry="${n(2 * s)}" fill="#ff8f8f" opacity=".6"/>
+        <ellipse cx="${n(cx + 12 * s)}" cy="${n(cy + 4 * s)}" rx="${n(3.2 * s)}" ry="${n(2 * s)}" fill="#ff8f8f" opacity=".6"/>`;
+    };
+
+    const ART = {
+        // Roti: ketul kecil
+        roti: svgWrap(`
+            <path d="M12 38q-2-14 10-17q10-3 20 0q12 3 10 17v12q0 5-5 5H17q-5 0-5-5z" fill="#f6b95a" ${S}/>
+            <path d="M14 36q4-10 18-10t18 10z" fill="#e39a3b" opacity=".5"/>
+            <path d="M24 25l3 6M32 24l3 6M40 25l3 6" stroke="#b9722a" stroke-width="2" stroke-linecap="round"/>
+            ${FACE(32, 44, 0.9)}
+        `),
+        // Susu: kotak karton
+        susu: svgWrap(`
+            <path d="M17 24h30v33q0 3-3 3H20q-3 0-3-3z" fill="#fff" ${S}/>
+            <path d="M17 24l7-13h16l7 13z" fill="#cfe9f7" ${S}/>
+            <rect x="24" y="5" width="16" height="6" rx="2" fill="#8fd0f2" ${S}/>
+            <rect x="17.8" y="27" width="28.4" height="9" fill="#4a90a5"/>
+            ${T(32, 34.4, 7.5, "#fff", "SUSU")}
+            ${FACE(32, 47, 0.95)}
+        `),
+        // Gula: bungkusan plastik besar
+        gula: svgWrap(`
+            <path d="M8 15h48l-2 40q-.2 5-5 5H15q-4.8 0-5-5z" fill="#fffdf7" ${S}/>
+            <path d="M7 9h50v9H7z" fill="#ffe08a" ${S}/>
+            <path d="M12 9v9M17 9v9M22 9v9M27 9v9M32 9v9M37 9v9M42 9v9M47 9v9M52 9v9" stroke="#173f4d" stroke-width="1" opacity=".3"/>
+            <rect x="13" y="21" width="38" height="11" rx="5.5" fill="#ff8fab"/>
+            ${T(32, 29.4, 8.5, "#fff", "GULA")}
+            ${FACE(32, 43, 1)}
+            <rect x="14" y="51" width="6" height="6" rx="1" fill="#fff" stroke="#9fc7d3" stroke-width="1"/>
+            <rect x="44" y="51" width="6" height="6" rx="1" fill="#fff" stroke="#9fc7d3" stroke-width="1"/>
+        `),
+        // Telur: dulang dengan tiga biji
+        telur: svgWrap(`
+            <path d="M7 40h50l-4 15q-.8 4-5 4H16q-4.2 0-5-4z" fill="#d9b98a" ${S}/>
+            <ellipse cx="18" cy="33" rx="9" ry="12" fill="#fff6e0" ${S}/>
+            <ellipse cx="46" cy="33" rx="9" ry="12" fill="#fff6e0" ${S}/>
+            <ellipse cx="32" cy="30" rx="10.5" ry="14" fill="#fff9ea" ${S}/>
+            ${FACE(32, 30, 0.85)}
+            <path d="M7 40h50v6H7z" fill="#c9a572" ${S}/>
+        `),
+        // Ayam: sebiji ayam bulat comel
+        ayam: svgWrap(`
+            <ellipse cx="14" cy="50" rx="6" ry="9" transform="rotate(35 14 50)" fill="#e08a2e" ${S}/>
+            <ellipse cx="50" cy="50" rx="6" ry="9" transform="rotate(-35 50 50)" fill="#e08a2e" ${S}/>
+            <circle cx="9" cy="57" r="2.6" fill="#fff" ${S}/>
+            <circle cx="55" cy="57" r="2.6" fill="#fff" ${S}/>
+            <ellipse cx="32" cy="36" rx="22" ry="18" fill="#f5a94d" ${S}/>
+            <path d="M28 19q1-7 4-3q2-6 5 0q3-2 2 4z" fill="#e8795a" ${S}/>
+            <path d="M20 27q6-5 14-4" stroke="#fff" opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+            ${FACE(32, 36, 1)}
+        `),
+        // Tembikai
+        melon: svgWrap(`
+            <path d="M32 14q-1-6 6-9" stroke="#2f7d4f" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M36 9q8-4 12 2q-8 4-12-2z" fill="#6cc27f" ${S}/>
+            <ellipse cx="32" cy="38" rx="26" ry="23" fill="#58c274" ${S}/>
+            <path d="M32 15q-9 23 0 46M32 15q9 23 0 46M30 16q-19 22-8 42M34 16q19 22 8 42" stroke="#2e7a4b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+            <ellipse cx="32" cy="40" rx="17" ry="13" fill="#c6f2d0"/>
+            ${FACE(32, 39, 1.05)}
+            <path d="M14 30q3-9 11-11" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round" fill="none"/>
+        `),
+        // Minyak masak: jag kuning besar
+        oil: svgWrap(`
+            <path d="M50 28q9 0 9 9t-9 9" fill="none" ${S}/>
+            <rect x="25" y="5" width="14" height="8" rx="2.5" fill="#e8795a" ${S}/>
+            <rect x="26" y="13" width="12" height="8" rx="2" fill="#ffd45a" ${S}/>
+            <path d="M19 21h26q6 0 6 6v28q0 5-5 5H18q-5 0-5-5V27q0-6 6-6z" fill="#ffd45a" ${S}/>
+            <rect x="15" y="29" width="34" height="13" rx="4" fill="#e8795a"/>
+            ${T(32, 39, 8.2, "#fff", "MINYAK")}
+            ${FACE(32, 50, 0.9)}
+            <path d="M18 25v26" stroke="#fff" stroke-width="2.4" opacity=".6" stroke-linecap="round"/>
+        `),
+        // Air mineral: satu pek botol
+        air: svgWrap(`
+            <path d="M20 20q12-16 24 0" fill="none" ${S}/>
+            <rect x="5" y="20" width="54" height="38" rx="10" fill="#e6f5fd" stroke="#173f4d" stroke-width="2.2"/>
+            <rect x="14" y="13" width="6" height="6" rx="1.5" fill="#e8795a" ${S2}/>
+            <rect x="29" y="13" width="6" height="6" rx="1.5" fill="#e8795a" ${S2}/>
+            <rect x="44" y="13" width="6" height="6" rx="1.5" fill="#e8795a" ${S2}/>
+            <path d="M14 19h6v4q5 3 5 10v18q0 3-3 3h-10q-3 0-3-3V33q0-7 5-10z" fill="#8fd0f2" ${S2}/>
+            <path d="M44 19h6v4q5 3 5 10v18q0 3-3 3h-10q-3 0-3-3V33q0-7 5-10z" fill="#8fd0f2" ${S2}/>
+            <path d="M29 19h6v4q5 3 5 10v18q0 3-3 3h-10q-3 0-3-3V33q0-7 5-10z" fill="#6cc4f0" ${S2}/>
+            ${FACE(32, 43, 0.6)}
+            <path d="M12 28v14M27 28v14M42 28v14" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+        `),
+        // Beras: guni besar
+        rice: svgWrap(`
+            <path d="M22 13l-3-8 7 4M42 13l3-8-7 4" fill="#ead29a" ${S}/>
+            <path d="M10 21q-5 16-5 33q0 6 7 6h40q7 0 7-6q0-17-5-33z" fill="#f7e3b4" ${S}/>
+            <path d="M16 21q3-10 16-10t16 10z" fill="#ead29a" ${S}/>
+            <path d="M16 21h32" stroke="#e8795a" stroke-width="3.4" stroke-linecap="round"/>
+            <rect x="15" y="27" width="34" height="12" rx="4" fill="#e8795a"/>
+            ${T(32, 36.3, 8.8, "#fff", "BERAS")}
+            ${FACE(32, 48, 1)}
+        `)
+    };
+
+    // size = saiz dalam bakul troli (px); ui = saiz di rak. Lebih berat, lebih besar.
+    const ITEMS = [
+        { id: "roti",  name: "Roti",         kg: 0.5, size: 40, ui: 46 },
+        { id: "susu",  name: "Susu",         kg: 1,   size: 48, ui: 56 },
+        { id: "gula",  name: "Gula",         kg: 1,   size: 54, ui: 62 },
+        { id: "telur", name: "Telur",        kg: 1.5, size: 50, ui: 56 },
+        { id: "ayam",  name: "Ayam",         kg: 2,   size: 54, ui: 62 },
+        { id: "melon", name: "Tembikai",     kg: 4,   size: 58, ui: 66 },
+        { id: "oil",   name: "Minyak masak", kg: 5,   size: 62, ui: 70 },
+        { id: "air",   name: "Air mineral",  kg: 9,   size: 62, ui: 70 },
+        { id: "rice",  name: "Beras",        kg: 10,  size: 68, ui: 76 }
+    ];
+
+ // Gambar barang dirasterkan SEKALI ke kanvas kecil (punca utama lag sebelum ini).
+const itemSprites = {};
+let spritesLoaded = 0;
+ITEMS.forEach(it => {
+    it.art = ART[it.id];
+    const img = new Image();
+    img.onload = () => {
+            img.onerror = () => console.warn("Gambar barang gagal dimuatkan:", it.id);
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+        itemSprites[it.id] = c;
+        spritesLoaded++;
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(it.art);
+});
+
+    const DEFAULT_FORCE = 40;
+    const DEFAULT_COUNTS = { rice: 1 };
+
+    // counts = bilangan sebenar dipilih; displayCounts = apa yang kelihatan dalam troli
+    // (bertambah selepas barang mendarat dalam animasi).
+    const counts = {};
+    const displayCounts = {};
+    ITEMS.forEach(it => { counts[it.id] = 0; displayCounts[it.id] = 0; });
+    Object.keys(DEFAULT_COUNTS).forEach(id => { counts[id] = DEFAULT_COUNTS[id]; displayCounts[id] = DEFAULT_COUNTS[id]; });
+
+    const round1 = x => Math.round(x * 10) / 10;
+    const fmt = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+
+    function itemsMass() {
+        return round1(ITEMS.reduce((sum, it) => sum + counts[it.id] * it.kg, 0));
+    }
+
+    function currentMass() {
+        return round1(TROLLEY_KG + itemsMass());
+    }
+
+    // =========================================================
+    // ELEMEN HTML
+    // =========================================================
+    const forceSlider = document.getElementById("forceSlider");
+    const forceLabel = document.getElementById("forceLabel");
+    const accelerationValue = document.getElementById("accelerationValue");
+    const calculation = document.getElementById("calculation");
+
+    const massTotal = document.getElementById("massTotal");
+    const itemsMassEl = document.getElementById("itemsMass");
+    const capacityFill = document.getElementById("capacityFill");
+    const capacityNote = document.getElementById("capacityNote");
+
+    const playButton = document.getElementById("playButton");
+    const pauseButton = document.getElementById("pauseButton");
+    const resetButton = document.getElementById("resetButton");
+    const recordButton = document.getElementById("recordButton");
+    const soundButton = document.getElementById("soundButton");
+    const characterButton = document.getElementById("characterButton");
+
+    const runStatus = document.getElementById("runStatus");
+
+    function currentForce() {
+        return Number(forceSlider.value);
+    }
+
+    // =========================================================
+    // PANDUAN (ikon kecil + popover)
+    // =========================================================
+    const helpWrap = document.getElementById("helpWrap");
+    document.getElementById("helpBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        helpWrap.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+        if (!helpWrap.contains(e.target)) helpWrap.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") helpWrap.classList.remove("open");
+    });
+    document.querySelectorAll(".help-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            const exp = tab.dataset.exp;
+            document.querySelectorAll(".help-tab").forEach(t => t.classList.toggle("active", t === tab));
+            document.querySelectorAll(".help-pane").forEach(pane => pane.classList.toggle("active", pane.dataset.exp === exp));
+        });
+    });
+
+    // =========================================================
+    // KEADAAN SIMULASI
+    // =========================================================
+    let simRunning = false;
+    let simDone = false;
+    let simT = 0;      // masa (s)
+    let simV = 0;      // halaju (m/s)
+    let simS = 0;      // jarak (m)
+    let simP5;
+    let graphP5;
+
+    let runSnap = null;        // nilai F dan m semasa larian terakhir tamat
+    let runRecorded = false;   // adakah larian ini sudah direkod
+
+    let soundEnabled = true;
+    let characterGender = "boy";
+
+    // Kesan visual yang diisi oleh lakaran p5
+    const simFx = { launch() {}, finish() {} };
+    const flyers = [];
+
+    function setStatus(text, done = false) {
+        runStatus.textContent = text;
+        runStatus.classList.toggle("done", done);
+    }
+
+    // =========================================================
+    // BUNYI (Web Audio)
+    // =========================================================
+    let audioContext = null;
+    let rollNode = null;
+
+    function ensureAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioContext) audioContext = new AC();
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext;
+    }
+
+    function blip(f1, f2) {
+        if (!soundEnabled) return;
+        try {
+            const ac = ensureAudio();
+            if (!ac) return;
+            const t = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f1, t);
+            osc.frequency.exponentialRampToValueAtTime(f2, t + 0.12);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.18);
+        } catch (error) { /* abaikan jika audio tidak disokong */ }
+    }
+
+    function startRollSound() {
+        if (!soundEnabled) return;
+        try {
+            const ac = ensureAudio();
+            if (!ac) return;
+            stopRollSound();
+
+            const sr = ac.sampleRate;
+            const buffer = ac.createBuffer(1, sr * 2, sr);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+            const source = ac.createBufferSource();
+            source.buffer = buffer;
+            source.loop = true;
+
+            const filter = ac.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 220;
+
+            const gain = ac.createGain();
+            gain.gain.value = 0.0001;
+
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            source.start();
+
+            rollNode = { source, filter, gain };
+            updateRollSound();
+        } catch (error) { /* abaikan */ }
+    }
+
+    // Bunyi roda: makin laju, makin kuat dan makin tajam.
+    function updateRollSound() {
+        if (!rollNode || !audioContext) return;
+        const v = Math.min(simV, 40);
+        const t = audioContext.currentTime;
+        rollNode.filter.frequency.setTargetAtTime(180 + v * 35, t, 0.08);
+        rollNode.gain.gain.setTargetAtTime(simRunning ? 0.03 + v * 0.004 : 0.0001, t, 0.08);
+    }
+
+    function stopRollSound() {
+        if (!rollNode || !audioContext) return;
+        const old = rollNode;
+        rollNode = null;
+        const t = audioContext.currentTime;
+        old.gain.gain.cancelScheduledValues(t);
+        old.gain.gain.setTargetAtTime(0.0001, t, 0.08);
+        try { old.source.stop(t + 0.4); } catch (error) {}
+    }
+
+    const soundOnIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M18.5 6.5a9 9 0 0 1 0 11"/></svg>`;
+    const soundOffIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>`;
+
+    soundButton.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundButton.setAttribute("aria-pressed", soundEnabled ? "true" : "false");
+        soundButton.innerHTML = soundEnabled ? soundOnIcon : soundOffIcon;
+        soundButton.title = soundEnabled ? "Matikan bunyi" : "Hidupkan bunyi";
+        soundButton.setAttribute("aria-label", soundButton.title);
+
+        if (!soundEnabled) stopRollSound();
+        else if (simRunning) startRollSound();
+    });
+
+    characterButton.addEventListener("click", () => {
+        characterGender = characterGender === "boy" ? "girl" : "boy";
+        characterButton.setAttribute("aria-pressed", characterGender === "girl" ? "true" : "false");
+    });
+
+    // =========================================================
+    // RAK BARANG
+    // =========================================================
+    const shelfGrid = document.getElementById("shelfGrid");
+
+    function buildShelf() {
+        shelfGrid.innerHTML = ITEMS.map(it => `
+            <div class="item-card" id="card-${it.id}">
+                <div class="item-art-wrap"><div class="item-art" style="width:${it.ui}px;height:${it.ui}px" aria-hidden="true">${it.art}</div></div>
+                <div class="item-name">${it.name}</div>
+                <div class="item-kg">${fmt(it.kg)} kg</div>
+                <div class="stepper">
+                    <button type="button" class="step-btn" data-id="${it.id}" data-delta="-1" aria-label="Kurangkan ${it.name}">−</button>
+                    <span class="count" id="count-${it.id}">0</span>
+                    <button type="button" class="step-btn" data-id="${it.id}" data-delta="1" aria-label="Tambah ${it.name}">+</button>
+                </div>
+            </div>
+        `).join("");
+
+        shelfGrid.addEventListener("click", (event) => {
+            const button = event.target.closest(".step-btn");
+            if (!button || button.disabled) return;
+            changeItem(button.dataset.id, Number(button.dataset.delta));
+        });
+    }
+
+    function updateShelf() {
+        const m = currentMass();
+
+        ITEMS.forEach(it => {
+            const card = document.getElementById("card-" + it.id);
+            const minus = card.querySelector('.step-btn[data-delta="-1"]');
+            const plus = card.querySelector('.step-btn[data-delta="1"]');
+
+            document.getElementById("count-" + it.id).textContent = counts[it.id];
+            card.classList.toggle("active", counts[it.id] > 0);
+            minus.disabled = counts[it.id] === 0;
+
+            const full = round1(m + it.kg) > MAX_KG;
+            plus.disabled = full;
+            plus.title = full ? "Troli penuh (maksimum 100 kg)" : "";
+        });
+    }
+
+    function changeItem(id, delta) {
+        const item = ITEMS.find(it => it.id === id);
+        if (!item) return;
+
+        if (delta > 0) {
+            if (round1(currentMass() + item.kg) > MAX_KG) return;
+            counts[id] += 1;
+            flyers.push({ id, kind: "in", t: 0, dur: 0.5, sx: SIM.TROLLEY_X - 120 + Math.random() * 240, sy: SIM.H + 50 });
+            blip(520, 760);
+        } else {
+            if (counts[id] === 0) return;
+            counts[id] -= 1;
+            displayCounts[id] = Math.min(displayCounts[id], counts[id]);
+            flyers.push({ id, kind: "out", t: 0, dur: 0.6, ex: SIM.TROLLEY_X + 260 + Math.random() * 80, ey: 60 });
+            blip(520, 300);
+        }
+
+        popItem(id, delta > 0 ? item.kg : -item.kg);
+        onMassChanged();
+    }
+
+    // Popup biru "+kg" timbul di atas kad barang, kad berdenyut dan jisim berkelip
+    function popItem(id, kg) {
+        const card = document.getElementById("card-" + id);
+        if (!card) return;
+
+        card.classList.remove("pop");
+        void card.offsetWidth;
+        card.classList.add("pop");
+
+        const bubble = document.createElement("span");
+        bubble.className = "pop-bubble" + (kg < 0 ? " minus" : "");
+        bubble.textContent = (kg > 0 ? "+" : "−") + fmt(Math.abs(kg)) + " kg";
+        card.appendChild(bubble);
+        setTimeout(() => bubble.remove(), 950);
+
+        massTotal.classList.remove("flash");
+        void massTotal.offsetWidth;
+        massTotal.classList.add("flash");
+    }
+
+    function clearCart() {
+        ITEMS.forEach(it => { counts[it.id] = 0; displayCounts[it.id] = 0; });
+        flyers.length = 0;
+        blip(420, 240);
+        onMassChanged();
+    }
+
+    document.getElementById("clearCart").addEventListener("click", clearCart);
+
+    function onMassChanged() {
+        updateValues();
+        updateShelf();
+        if (graphP5) graphP5.redraw();
+    }
+
+    // =========================================================
+    // JADUAL DATA
+    // =========================================================
+    const rows = [];
+    const dataBody = document.getElementById("dataBody");
+
+    function renderTable() {
+        if (rows.length === 0) {
+            dataBody.innerHTML = `<tr><td class="empty" colspan="4">Tekan Rekod bacaan selepas simulasi selesai.</td></tr>`;
+            return;
+        }
+        dataBody.innerHTML = rows.map((r, i) =>
+            `<tr><td>${i + 1}</td><td>${r.F}</td><td>${fmt(r.m)}</td><td>${r.a.toFixed(2)}</td></tr>`
+        ).join("");
+    }
+
+    recordButton.addEventListener("click", () => {
+        if (!simDone || !runSnap) {
+            setStatus("Jalankan simulasi sehingga selesai dahulu, kemudian tekan Rekod bacaan.");
+            return;
+        }
+        if (runSnap.F !== currentForce() || runSnap.m !== currentMass()) {
+            setStatus("Parameter telah diubah. Jalankan simulasi semula sebelum merekod.");
+            return;
+        }
+        if (runRecorded) {
+            setStatus("Bacaan ini sudah direkod. Ubah satu parameter dan jalankan semula.");
+            return;
+        }
+        if (rows.length >= 12) {
+            setStatus("Jadual penuh (12 baris). Tekan Padam semua untuk mula semula.");
+            return;
+        }
+
+        const F = runSnap.F;
+        const m = runSnap.m;
+        rows.push({ F, m, a: F / m });
+        runRecorded = true;
+        renderTable();
+        if (graphP5) graphP5.redraw();
+        blip(600, 900);
+        setStatus(`Bacaan ${rows.length} direkod: F = ${F} N, m = ${fmt(m)} kg, a = ${(F / m).toFixed(2)} m s⁻².`);
+    });
+
+    document.getElementById("clearTable").addEventListener("click", () => {
+        rows.length = 0;
+        renderTable();
+        if (graphP5) graphP5.redraw();
+    });
+
+    document.getElementById("copyTable").addEventListener("click", () => {
+        if (rows.length === 0) {
+            setStatus("Tiada data untuk disalin. Rekod bacaan dahulu.");
+            return;
+        }
+        const text = ["Bil.\tF (N)\tm (kg)\ta (m s-2)"]
+            .concat(rows.map((r, i) => `${i + 1}\t${r.F}\t${fmt(r.m)}\t${r.a.toFixed(2)}`))
+            .join("\n");
+        try {
+            navigator.clipboard.writeText(text).then(
+                () => setStatus("Jadual disalin. Tampal dalam Word atau Excel."),
+                () => setStatus("Penyalinan disekat oleh pelayar.")
+            );
+        } catch (error) {
+            setStatus("Penyalinan tidak disokong oleh pelayar ini.");
+        }
+    });
+
+    // =========================================================
+    // NILAI, PENGIRAAN DAN KAD JISIM
+    // =========================================================
+    function updateValues() {
+        const F = currentForce();
+        const m = currentMass();
+        const items = itemsMass();
+        const a = F / m;
+        const aText = a.toFixed(2);
+
+        forceLabel.textContent = F + " N";
+        accelerationValue.textContent = aText + " m s⁻²";
+
+        massTotal.textContent = fmt(m);
+        itemsMassEl.textContent = fmt(items) + " kg";
+        capacityFill.style.width = Math.min(100, m) + "%";
+        capacityFill.style.background = m >= 95 ? "var(--force)" : m > 80 ? "var(--amber)" : "var(--teal-600)";
+        capacityNote.textContent = m >= MAX_KG
+            ? "Troli penuh (100 kg)"
+            : `${fmt(m)} daripada ${MAX_KG} kg`;
+
+        const fraction = (numerator, denominator) => `
+            <span class="math-fraction">
+                <span class="fraction-top">${numerator}</span>
+                <span class="fraction-bottom">${denominator}</span>
+            </span>
+        `;
+
+        calculation.innerHTML = `
+            <strong>Diberi:</strong>
+            <div class="calc-line">F = ${F} N</div>
+            <div class="calc-line"><span>m<sub>jumlah</sub> = m<sub>troli</sub> + m<sub>barang</sub></span></div>
+            <div class="calc-line"><span>m<sub>jumlah</sub> = ${TROLLEY_KG} + ${fmt(items)}</span></div>
+            <div class="calc-line calc-total"><span>m<sub>jumlah</sub> = ${fmt(m)} kg</span></div>
+            <br>
+            <strong>Maka:</strong>
+            <div class="calc-line">a = ${fraction("F", "m<sub>jumlah</sub>")}</div>
+            <div class="calc-line">a = ${fraction(F, fmt(m))}</div>
+            <div class="calc-line calc-result">a = ${aText} m s⁻²</div>
+        `;
+
+        updateRollSound();
+    }
+
+    forceSlider.addEventListener("input", () => {
+        updateValues();
+        if (graphP5) graphP5.redraw();
+    });
+
+    // =========================================================
+    // KAWALAN MAIN / JEDA / TETAP SEMULA
+    // =========================================================
+    playButton.addEventListener("click", () => {
+        if (currentForce() <= 0) {
+            setStatus("Daya masih 0 N, jadi troli tidak bergerak. Gerakkan gelangsar daya tolakan, F ke kanan dan tekan butang ▶ semula.");
+            return;
+        }
+        if (simRunning) return;
+
+        if (simDone) {
+            simT = 0; simV = 0; simS = 0; simDone = false;
+            runSnap = null;
+            runRecorded = false;
+        }
+        if (simT === 0) simFx.launch();
+
+        simRunning = true;
+        startRollSound();
+        setStatus("Simulasi sedang berjalan...");
+    });
+
+    pauseButton.addEventListener("click", () => {
+        if (!simRunning) return;
+        simRunning = false;
+        stopRollSound();
+        setStatus("Simulasi dijeda. Tekan Mula untuk sambung.");
+    });
+
+    resetButton.addEventListener("click", () => {
+        simRunning = false;
+        simDone = false;
+        simT = 0; simV = 0; simS = 0;
+        runSnap = null;
+        runRecorded = false;
+        stopRollSound();
+
+        forceSlider.value = DEFAULT_FORCE;
+        ITEMS.forEach(it => {
+            counts[it.id] = DEFAULT_COUNTS[it.id] || 0;
+            displayCounts[it.id] = counts[it.id];
+        });
+        flyers.length = 0;
+
+        onMassChanged();
+        setStatus("Tekan Mula untuk menjalankan simulasi selama 5 saat.");
+    });
+
+    // Dipanggil oleh lakaran apabila larian tamat.
+    function finishRun() {
+        simRunning = false;
+        simDone = true;
+        runSnap = { F: currentForce(), m: currentMass() };
+        runRecorded = false;
+        stopRollSound();
+        simFx.finish();
+        const a = runSnap.F / runSnap.m;
+        setStatus(`Simulasi selesai. Pecutan ialah ${a.toFixed(2)} m s⁻². Tekan Rekod bacaan untuk menyimpan keputusan.`, true);
+        blip(500, 900);
+    }
+
+    // =========================================================
+    // GRAF INTERAKTIF: a melawan F ATAU a melawan 1/m
+    // =========================================================
+    let graphMode = "force"; // "force" = a melawan F; "mass" = a melawan 1/m
+    const MASS_X_MAX = 0.12; // 1/m paling besar ialah 0.1 (troli kosong 10 kg)
+
+    const graphForceTab = document.getElementById("graphForceTab");
+    const graphMassTab = document.getElementById("graphMassTab");
+    const graphCaption = document.getElementById("graphCaption");
+    const graphPointLegend = document.getElementById("graphPointLegend");
+    const graphLineLegend = document.getElementById("graphLineLegend");
+
+    function setGraphMode(mode) {
+        graphMode = mode;
+
+        graphForceTab.classList.toggle("active", mode === "force");
+        graphMassTab.classList.toggle("active", mode === "mass");
+        graphForceTab.setAttribute("aria-selected", mode === "force" ? "true" : "false");
+        graphMassTab.setAttribute("aria-selected", mode === "mass" ? "true" : "false");
+
+        graphCaption.textContent = mode === "force"
+            ? "Jisim adalah tetap. Ubah daya tolakan pada gelangsar untuk melihat perubahan pecutan."
+            : "Daya adalah tetap. Tambah atau kurangkan barang dalam troli untuk melihat perubahan pecutan apabila songsangan jisim berubah.";
+
+        graphPointLegend.textContent = mode === "force"
+            ? "Titik oren: Nilai semasa (a, F)"
+            : "Titik oren: Nilai semasa (a, 1/m)";
+
+        graphLineLegend.textContent = mode === "force"
+            ? "Garis biru: Hubungan a ∝ F"
+            : "Garis biru: Hubungan a ∝ 1/m";
+
+        if (graphP5 && graphP5.resetGraph) graphP5.resetGraph();
+    }
+
+    graphForceTab.addEventListener("click", () => setGraphMode("force"));
+    graphMassTab.addEventListener("click", () => setGraphMode("mass"));
+
+    const graphSketch = (g, hostId = "forceGraphCanvas", canvasHeight = 340) => {
+        let gw = 260;
+        let gh = canvasHeight;
+
+        let xMin = 0;
+        let xMax = 100;
+        let yMin = 0;
+        let yMax = 2;
+        let isZoomed = false;
+        let isPanning = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        const xFull = () => (graphMode === "force" ? 100 : MASS_X_MAX);
+
+        const plot = () => ({
+            left: 48,
+            right: gw - 16,
+            top: 34,
+            bottom: gh - 43
+        });
+
+        function autoYMax() {
+            const F = currentForce();
+            const m = currentMass();
+            return Math.max(1, (graphMode === "force" ? 100 / m : F * MASS_X_MAX) * 1.15);
+        }
+
+        function resetGraphView() {
+            xMin = 0;
+            xMax = xFull();
+            yMin = 0;
+            yMax = autoYMax();
+            isZoomed = false;
+        }
+
+        function clampView() {
+            const minXSpan = graphMode === "force" ? 1 : 0.004;
+            const maxXSpan = xFull();
+
+            if (xMin < 0) {
+                xMax -= xMin;
+                xMin = 0;
+            }
+
+            let spanX = xMax - xMin;
+            if (spanX < minXSpan) {
+                const mid = (xMin + xMax) / 2;
+                xMin = Math.max(0, mid - minXSpan / 2);
+                xMax = xMin + minXSpan;
+                spanX = minXSpan;
+            }
+            if (spanX > maxXSpan) {
+                xMin = 0;
+                xMax = maxXSpan;
+            }
+
+            const minYSpan = 0.05;
+            if (yMax - yMin < minYSpan) {
+                const mid = (yMin + yMax) / 2;
+                yMin = Math.max(0, mid - minYSpan / 2);
+                yMax = yMin + minYSpan;
+            }
+            if (yMin < 0) {
+                yMax -= yMin;
+                yMin = 0;
+            }
+        }
+
+        function zoomAt(factor, px, py) {
+            const r = plot();
+            const anchorX = xMin + ((px - r.left) / (r.right - r.left)) * (xMax - xMin);
+            const anchorY = yMax - ((py - r.top) / (r.bottom - r.top)) * (yMax - yMin);
+
+            xMin = anchorX + (xMin - anchorX) * factor;
+            xMax = anchorX + (xMax - anchorX) * factor;
+            yMin = anchorY + (yMin - anchorY) * factor;
+            yMax = anchorY + (yMax - anchorY) * factor;
+
+            clampView();
+            isZoomed = true;
+            g.redraw();
+        }
+
+        g.setup = () => {
+            const host = document.getElementById(hostId);
+            gw = host.clientWidth || 260;
+            gh = host.clientHeight || canvasHeight;
+            const canvas = g.createCanvas(gw, gh);
+            canvas.parent(hostId);
+            g.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+            g.textFont("Segoe UI");
+            g.noLoop();
+            resetGraphView();
+            g.resetGraph = () => {
+                resetGraphView();
+                g.redraw();
+            };
+
+            // Graf mengikut saiz panel (panel boleh membesar mengikut baris sebelahnya).
+            if (window.ResizeObserver) {
+                new ResizeObserver(() => {
+                    const nw = host.clientWidth;
+                    const nh = host.clientHeight;
+                    if (nw && nh && (nw !== gw || nh !== gh)) {
+                        g.resizeCanvas(nw, nh);
+                        gw = nw;
+                        gh = nh;
+                        g.redraw();
+                    }
+                }).observe(host);
+            }
+        };
+
+        g.windowResized = () => {
+            const host = document.getElementById(hostId);
+            const nw = host.clientWidth || 260;
+            const nh = host.clientHeight || canvasHeight;
+            g.resizeCanvas(nw, nh);
+            gw = nw;
+            gh = nh;
+            g.redraw();
+        };
+
+        g.mouseMoved = () => {
+            g.redraw();
+            return false;
+        };
+
+        g.mouseWheel = (event) => {
+            const r = plot();
+            if (g.mouseX < r.left || g.mouseX > r.right || g.mouseY < r.top || g.mouseY > r.bottom) {
+                return true;
+            }
+            zoomAt(event.delta > 0 ? 1.15 : 0.87, g.mouseX, g.mouseY);
+            return false;
+        };
+
+        g.mousePressed = () => {
+            const r = plot();
+            if (g.mouseX >= r.left && g.mouseX <= r.right && g.mouseY >= r.top && g.mouseY <= r.bottom) {
+                isPanning = true;
+                lastMouseX = g.mouseX;
+                lastMouseY = g.mouseY;
+                return false;
+            }
+        };
+
+        g.mouseDragged = () => {
+            if (!isPanning) return;
+            const r = plot();
+            const dx = g.mouseX - lastMouseX;
+            const dy = g.mouseY - lastMouseY;
+            const xShift = -(dx / (r.right - r.left)) * (xMax - xMin);
+            const yShift = (dy / (r.bottom - r.top)) * (yMax - yMin);
+
+            xMin += xShift;
+            xMax += xShift;
+            yMin += yShift;
+            yMax += yShift;
+            clampView();
+
+            lastMouseX = g.mouseX;
+            lastMouseY = g.mouseY;
+            isZoomed = true;
+            g.redraw();
+            return false;
+        };
+
+        g.mouseReleased = () => {
+            isPanning = false;
+        };
+
+        g.draw = () => {
+            const F = currentForce();
+            const m = currentMass();
+
+            if (!isZoomed) {
+                xMin = 0;
+                xMax = xFull();
+                yMin = 0;
+                yMax = autoYMax();
+            }
+
+            const ctx = g.drawingContext;
+            const bg = ctx.createLinearGradient(0, 0, 0, gh);
+            bg.addColorStop(0, "#f9fcfd");
+            bg.addColorStop(1, "#eaf4f7");
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, gw, gh);
+
+            const r = plot();
+            const left = r.left;
+            const right = r.right;
+            const top = r.top;
+            const bottom = r.bottom;
+            const plotW = right - left;
+            const plotH = bottom - top;
+
+            g.noStroke();
+            g.fill(255, 255, 255, 248);
+            g.rect(left - 4, top - 4, plotW + 8, plotH + 8, 12);
+
+            const titleText = graphMode === "force" ? "Graf a melawan F" : "Graf a melawan 1/m";
+            g.textStyle(g.BOLD);
+            g.textSize(10);
+            const titleW = g.textWidth(titleText) + 22;
+            g.fill(23, 63, 77);
+            g.rect(left - 2, 8, titleW, 20, 10);
+            g.fill(255);
+            g.textAlign(g.CENTER, g.CENTER);
+            g.text(titleText, left - 2 + titleW / 2, 18);
+
+            // Grid dan label skala mengikut julat paparan (termasuk selepas zum).
+            const spanX = xMax - xMin;
+            const xDigits = graphMode === "force" ? (spanX < 8 ? 1 : 0) : (spanX < 0.06 ? 3 : 2);
+
+            g.stroke(213, 230, 236);
+            g.strokeWeight(1);
+            g.textSize(10);
+            for (let i = 0; i <= 4; i++) {
+                const yy = bottom - (plotH * i / 4);
+                g.line(left, yy, right, yy);
+                const yVal = yMin + (i / 4) * (yMax - yMin);
+                g.noStroke();
+                g.fill(86, 115, 126);
+                g.textAlign(g.RIGHT, g.CENTER);
+                g.text(yVal.toFixed(yMax < 2 ? 2 : 1), left - 7, yy);
+                g.stroke(213, 230, 236);
+            }
+
+            for (let i = 0; i <= 4; i++) {
+                const xx = left + (plotW * i / 4);
+                g.line(xx, top, xx, bottom);
+                const xVal = xMin + (i / 4) * spanX;
+                g.noStroke();
+                g.fill(86, 115, 126);
+                g.textAlign(g.CENTER, g.TOP);
+                g.text(xVal.toFixed(xDigits), xx, bottom + 5);
+                g.stroke(213, 230, 236);
+            }
+
+            // Paksi
+            g.stroke(35, 90, 108);
+            g.strokeWeight(1.6);
+            g.line(left, top, left, bottom);
+            g.line(left, bottom, right, bottom);
+            g.line(left, top, left - 4, top + 7);
+            g.line(left, top, left + 4, top + 7);
+            g.line(right, bottom, right - 7, bottom - 4);
+            g.line(right, bottom, right - 7, bottom + 4);
+
+            const xToPixel = value => left + ((value - xMin) / (xMax - xMin)) * plotW;
+            const yToPixel = value => bottom - ((value - yMin) / (yMax - yMin)) * plotH;
+
+            // Label paksi mengikut istilah KSSM Tingkatan 4.
+            g.noStroke();
+            g.fill(23, 63, 77);
+            g.textSize(10);
+            g.textAlign(g.CENTER, g.TOP);
+            g.text(graphMode === "force" ? "Daya, F (N)" : "Songsangan jisim, 1/m (kg⁻¹)", left + plotW / 2, gh - 20);
+
+            g.push();
+            g.translate(13, top + plotH / 2);
+            g.rotate(-g.HALF_PI);
+            g.text("Pecutan, a (m s⁻²)", 0, 0);
+            g.pop();
+
+            // Potong data graf supaya kekal dalam petak.
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(left, top, plotW, plotH);
+            ctx.clip();
+
+            const xDomainMax = xFull();
+            const points = [];
+            for (let i = 0; i <= 100; i++) {
+                const xValue = (i / 100) * xDomainMax;
+                const aValue = graphMode === "force" ? xValue / m : F * xValue;
+                points.push({ x: xToPixel(xValue), y: yToPixel(aValue) });
+            }
+
+            // Kawasan lembut di bawah garis hubungan.
+            const area = ctx.createLinearGradient(0, top, 0, bottom);
+            area.addColorStop(0, "rgba(54,117,136,0.20)");
+            area.addColorStop(1, "rgba(54,117,136,0.02)");
+            ctx.fillStyle = area;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, bottom);
+            for (const pt of points) ctx.lineTo(pt.x, pt.y);
+            ctx.lineTo(points[points.length - 1].x, bottom);
+            ctx.closePath();
+            ctx.fill();
+
+            // Garis hubungan teori.
+            g.noFill();
+            g.stroke(54, 117, 136);
+            g.strokeWeight(3);
+            g.beginShape();
+            for (const pt of points) g.vertex(pt.x, pt.y);
+            g.endShape();
+
+            // Bacaan yang direkod: hanya yang sepadan dengan pemboleh ubah yang dimalarkan.
+            const matching = rows.filter(row => graphMode === "force" ? row.m === m : row.F === F);
+            g.noStroke();
+            for (const row of matching) {
+                const rx = xToPixel(graphMode === "force" ? row.F : 1 / row.m);
+                const ry = yToPixel(row.a);
+                g.fill(54, 117, 136, 70);
+                g.circle(rx, ry, 19);
+                g.fill(54, 117, 136);
+                g.circle(rx, ry, 10);
+                g.fill(255);
+                g.circle(rx, ry, 4);
+            }
+
+            // Titik semasa daripada nilai gelangsar dan barang.
+            const currentA = F / m;
+            const currentX = graphMode === "force" ? F : (1 / m);
+            const markerX = xToPixel(currentX);
+            const markerY = yToPixel(currentA);
+
+            ctx.setLineDash([4, 4]);
+            g.stroke(232, 121, 90, 180);
+            g.strokeWeight(1.2);
+            g.line(markerX, markerY, markerX, bottom);
+            g.line(left, markerY, markerX, markerY);
+            ctx.setLineDash([]);
+
+            g.noStroke();
+            g.fill(232, 121, 90, 70);
+            g.circle(markerX, markerY, 19);
+            g.fill(232, 121, 90);
+            g.circle(markerX, markerY, 10);
+            g.fill(255);
+            g.circle(markerX, markerY, 4);
+
+            // Interaksi hover: gerakkan tetikus di atas graf untuk memeriksa nilai.
+            let hoverReadout = null;
+            const pointerInsidePlot =
+                g.mouseX >= left && g.mouseX <= right &&
+                g.mouseY >= top && g.mouseY <= bottom;
+
+            if (pointerInsidePlot) {
+                const hoverXValue = xMin + ((g.mouseX - left) / plotW) * (xMax - xMin);
+                const hoverAValue = graphMode === "force" ? hoverXValue / m : F * hoverXValue;
+                const hoverPointX = xToPixel(hoverXValue);
+                const hoverPointY = yToPixel(hoverAValue);
+
+                ctx.setLineDash([3, 4]);
+                g.stroke(54, 117, 136, 170);
+                g.strokeWeight(1);
+                g.line(hoverPointX, top, hoverPointX, bottom);
+                g.line(left, hoverPointY, right, hoverPointY);
+                ctx.setLineDash([]);
+
+                g.noStroke();
+                g.fill(54, 117, 136, 55);
+                g.circle(hoverPointX, hoverPointY, 18);
+                g.fill(54, 117, 136);
+                g.circle(hoverPointX, hoverPointY, 8);
+                g.fill(255);
+                g.circle(hoverPointX, hoverPointY, 3);
+
+                hoverReadout = graphMode === "force"
+                    ? `Daya: ${hoverXValue.toFixed(1)} N   |   Pecutan: ${hoverAValue.toFixed(2)} m s⁻²`
+                    : `Songsangan jisim: ${hoverXValue.toFixed(3)} kg⁻¹   |   Pecutan: ${hoverAValue.toFixed(2)} m s⁻²`;
+            }
+
+            ctx.restore();
+
+            // Label nilai semasa: dua baris, lebar kotak mengikut teks.
+            const line1 = graphMode === "force"
+                ? `Daya: ${F} N`
+                : `Songsangan jisim: ${(1 / m).toFixed(3)} kg⁻¹`;
+            const line2 = `Pecutan: ${currentA.toFixed(2)} m s⁻²`;
+
+            g.textSize(8.5);
+            g.textStyle(g.BOLD);
+            const bubbleW = Math.max(g.textWidth(line1), g.textWidth(line2)) + 16;
+            const bubbleH = 31;
+
+            let bubbleX = markerX + 10;
+            if (bubbleX + bubbleW > right) bubbleX = markerX - bubbleW - 10;
+            bubbleX = g.constrain(bubbleX, left + 2, right - bubbleW - 2);
+            let bubbleY = markerY - bubbleH - 8;
+            if (bubbleY < top + 2) bubbleY = markerY + 10;
+            bubbleY = g.constrain(bubbleY, top + 2, bottom - bubbleH - 2);
+
+            g.fill(255, 255, 255, 248);
+            g.stroke(200, 222, 230);
+            g.strokeWeight(1);
+            g.rect(bubbleX, bubbleY, bubbleW, bubbleH, 9);
+            g.noStroke();
+            g.fill(23, 63, 77);
+            g.textAlign(g.CENTER, g.CENTER);
+            g.text(line1, bubbleX + bubbleW / 2, bubbleY + 10);
+            g.text(line2, bubbleX + bubbleW / 2, bubbleY + 22);
+
+            // Jalur bacaan untuk titik di bawah tetikus.
+            if (hoverReadout) {
+                const readoutW = Math.min(gw - 16, 390);
+                const readoutX = (gw - readoutW) / 2;
+                const readoutH = 27;
+                const readoutY = gh - readoutH - 3;
+
+                g.fill(23, 63, 77, 248);
+                g.noStroke();
+                g.rect(readoutX, readoutY, readoutW, readoutH, 13);
+                g.fill(255);
+                g.textAlign(g.CENTER, g.CENTER);
+                g.textStyle(g.BOLD);
+                let readoutFontSize = gw < 300 ? 10 : 11;
+                g.textSize(readoutFontSize);
+                while (g.textWidth(hoverReadout) > readoutW - 18 && readoutFontSize > 8) {
+                    readoutFontSize -= 0.5;
+                    g.textSize(readoutFontSize);
+                }
+                g.text(hoverReadout, readoutX + readoutW / 2, readoutY + readoutH / 2);
+            }
+
+            // Penunjuk keadaan zum.
+            g.fill(220, 235, 240);
+            g.rect(right - 58, 8, 58, 20, 10);
+            g.fill(54, 117, 136);
+            g.textAlign(g.CENTER, g.CENTER);
+            g.textSize(8);
+            g.textStyle(g.BOLD);
+            g.text(isZoomed ? "Zum aktif" : "100%", right - 29, 18);
+        };
+    };
+
+    // =========================================================
+    // SIMULASI P5.JS: TROLI DI PASAR RAYA (KARTUN COMEL)
+    // Semua koordinat dalam ruang maya SIM.W x SIM.H, kemudian
+    // diskalakan mengikut lebar sebenar supaya responsif.
+    // =========================================================
+    const simulationSketch = (p) => {
+        const { W, H, FLOOR_TOP, FLOOR_Y, TROLLEY_X, CHAR_X } = SIM;
+
+        const UI_FONT = '"Figtree","Segoe UI",Arial,sans-serif';
+
+        const PALETTE = [
+            [232, 121, 90], [244, 189, 80], [54, 117, 136],
+            [126, 200, 170], [110, 170, 220], [240, 150, 170]
+        ];
+        const SIGNS = ["DISKAUN", "SEGAR", "MURAH", "BARU"];
+
+        // Kedudukan barang dalam bakul: [x, tapak y]; baris bawah diisi dahulu (barang berat).
+// ---------- lapisan bakul: dilukis sekali, bukan setiap bingkai ----------
+const LAYER = { W: 260, H: 190, OX: 130, OY: 190, S: 2 };  // OX/OY = asalan troli dalam lapisan
+const layerCanvas = document.createElement("canvas");
+layerCanvas.width = LAYER.W * LAYER.S;
+layerCanvas.height = LAYER.H * LAYER.S;
+let layerSig = "";
+
+function rebuildBasketLayer() {
+    const ctx = layerCanvas.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
+    ctx.setTransform(LAYER.S, 0, 0, LAYER.S, 0, 0);
+
+    // Barang berat dahulu (baris bawah), ringan kemudian (atas).
+    const list = [];
+    ITEMS.slice().sort((a, b) => b.kg - a.kg).forEach(it => {
+        for (let i = 0; i < displayCounts[it.id]; i++) list.push(it);
+    });
+    if (list.length === 0) return;
+
+    const REGION_W = 170;   // lebar ruang susunan dalam bakul
+    const REGION_H = 108;   // tinggi maksimum timbunan
+    const BASE_Y = -62;     // tapak baris bawah
+
+    let sumSize = 0, maxSize = 0;
+    list.forEach(it => { sumSize += it.size; maxSize = Math.max(maxSize, it.size); });
+    const avg = sumSize / list.length;
+
+    // Kecilkan gambar sehingga SEMUA barang muat dalam bakul.
+    let sc = 1, cols = 1, rows = 1, gapX = 0, gapY = 0;
+    for (let t = 20; t >= 4; t--) {
+        sc = t / 20;
+        gapX = avg * sc * 0.6;
+        gapY = avg * sc * 0.5;
+        cols = Math.max(1, Math.floor((REGION_W - maxSize * sc) / gapX) + 1);
+        rows = Math.ceil(list.length / cols);
+        if (maxSize * sc + (rows - 1) * gapY <= REGION_H) break;
+    }
+
+    // Baris atas dilukis dahulu, baris bawah di hadapan.
+    for (let row = rows - 1; row >= 0; row--) {
+        const start = row * cols;
+        const k = Math.min(cols, list.length - start);
+        for (let c = 0; c < k; c++) {
+            const it = list[start + c];
+            const size = it.size * sc;
+            const x = (c - (k - 1) / 2) * gapX + Math.sin((start + c) * 12.9898) * 2 * sc;
+            const y = BASE_Y - row * gapY;
+            const sp = itemSprites[it.id];
+            if (sp) ctx.drawImage(sp, LAYER.OX + x - size / 2, LAYER.OY + y - size, size, size);
+        }
+    }
+}
+
+function basketLayerFresh() {
+    const sig = ITEMS.map(it => displayCounts[it.id]).join(",") + "|" + spritesLoaded;
+    if (sig !== layerSig) { layerSig = sig; rebuildBasketLayer(); }
+}
+
+        let k = 1;
+        let particles = [];
+        let bump = 0;
+        let stridePhase = 0;
+        let wheelAngle = 0;
+        let frame = 0;
+        let handle = { x: TROLLEY_X - 132, y: FLOOR_Y - 150 };
+
+        // ---------- persediaan ----------
+        p.setup = () => {
+            const host = document.getElementById("simulationCanvasHost");
+            const w = host.clientWidth || W;
+            const c = p.createCanvas(w, Math.round(w * H / W));
+            c.parent("simulationCanvasHost");
+            p.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+            k = w / W;
+
+            simFx.launch = spawnLaunchStars;
+            simFx.finish = spawnConfetti;
+        };
+
+        p.windowResized = () => {
+            const host = document.getElementById("simulationCanvasHost");
+            const w = host.clientWidth || W;
+            p.resizeCanvas(w, Math.round(w * H / W));
+            k = w / W;
+        };
+
+        // ---------- gelung utama ----------
+                // ---------- gelung utama ----------
+        p.draw = () => {
+            const frameDt = Math.min(p.deltaTime / 1000, 0.25);
+            const dt = Math.min(frameDt, 0.04);
+            frame++;
+            p.scale(k);
+
+const F = currentForce();
+const m = currentMass();
+const a = F / m;
+
+// Fizik dikira dalam langkah kecil: simulasi kekal 5 saat sebenar walaupun komputer perlahan.
+if (simRunning) {
+    let left = frameDt;
+    while (left > 0 && simRunning) {
+        const h = Math.min(left, 0.02);
+        simT += h;
+        simV += a * h;
+        simS += simV * h;
+        left -= h;
+        if (simT >= RUN_TIME) { simT = RUN_TIME; finishRun(); }
+    }
+}
+
+            const scroll = simS * PX_PER_M;
+            wheelAngle = scroll / 14;
+            if (simRunning) stridePhase += (4 + simV * 1.6) * dt;
+            bump = Math.max(0, bump - dt * 3);
+
+            const sink = ((m - TROLLEY_KG) / (MAX_KG - TROLLEY_KG)) * 5;
+            const bounce = simRunning ? Math.sin(frame * 0.5) * Math.min(2.5, simV * 0.25) : 0;
+            const effort = Math.min(1, F / 100);
+
+            drawBackground(scroll);
+            drawLightBeams(scroll);
+            drawFloorShine(scroll);
+            drawShadows();
+
+            updateParticles(dt);
+            drawParticles("dust");
+
+            const pose = pusherPose(effort);
+            drawPusherBody(effort, pose);
+            drawTrolley(sink, bounce);
+            drawPusherArms(pose);
+
+            drawForceArrow(F);
+            drawSpeedLines();
+            updateFlyers(dt);
+            drawParticles("front");
+            drawHint(F);
+            drawVignette();
+            drawHUD();
+
+            // Zarah habuk di roda belakang apabila troli memecut.
+            if (simRunning && simV > 0.3 && frame % 3 === 0) {
+                spawn({
+                    type: "dust", layer: "dust",
+                    x: TROLLEY_X - 64, y: FLOOR_Y - 4,
+                    vx: -(20 + simV * PX_PER_M * 0.4), vy: -12 - Math.random() * 14,
+                    life: 0.6, size: 7 + Math.random() * 6
+                });
+            }
+
+            if (frame % 4 === 0) updateRollSound();
+        };
+
+        // ---------- zarah ----------
+        function spawn(o) {
+            const q = Object.assign({
+                type: "spark", layer: "front", x: 0, y: 0, vx: 0, vy: 0, g: 0,
+                life: 1, size: 6, rot: 0, vr: 0, col: [255, 255, 255]
+            }, o);
+            q.max = q.life;
+            particles.push(q);
+        }
+
+        function updateParticles(dt) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const q = particles[i];
+                q.life -= dt;
+                if (q.life <= 0) { particles.splice(i, 1); continue; }
+                q.vy += q.g * dt;
+                q.x += q.vx * dt;
+                q.y += q.vy * dt;
+                q.rot += q.vr * dt;
+            }
+        }
+
+        function drawStar(x, y, r, rot) {
+            p.push();
+            p.translate(x, y);
+            p.rotate(rot);
+            p.beginShape();
+            for (let i = 0; i < 8; i++) {
+                const ang = i * Math.PI / 4;
+                const rad = i % 2 === 0 ? r : r * 0.4;
+                p.vertex(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            }
+            p.endShape(p.CLOSE);
+            p.pop();
+        }
+
+        function drawParticles(layer) {
+            p.noStroke();
+            for (const q of particles) {
+                if (q.layer !== layer) continue;
+                const f = q.life / q.max;
+
+                if (q.type === "dust") {
+                    p.fill(255, 255, 255, 170 * f);
+                    p.circle(q.x, q.y, q.size * (2 - f));
+                } else if (q.type === "confetti") {
+                    p.push();
+                    p.translate(q.x, q.y);
+                    p.rotate(q.rot);
+                    p.fill(q.col[0], q.col[1], q.col[2], 255 * Math.min(1, f * 2));
+                    p.rect(-4, -2, 8, 4);
+                    p.pop();
+                } else {
+                    p.fill(q.col[0], q.col[1], q.col[2], 255 * f);
+                    drawStar(q.x, q.y, q.size * f + 2, q.rot);
+                }
+            }
+        }
+
+        function spawnLaunchStars() {
+            for (let i = 0; i < 9; i++) {
+                const col = i % 2 ? [244, 189, 80] : [232, 121, 90];
+                spawn({
+                    type: "star", layer: "front",
+                    x: handle.x + 20, y: handle.y - 10,
+                    vx: (Math.random() - 0.3) * 120, vy: -40 - Math.random() * 90, g: 160,
+                    life: 0.8, size: 9, vr: (Math.random() - 0.5) * 8, col
+                });
+            }
+        }
+
+        function spawnConfetti() {
+            for (let i = 0; i < 46; i++) {
+                spawn({
+                    type: "confetti", layer: "front",
+                    x: Math.random() * W, y: -10,
+                    vx: (Math.random() - 0.5) * 80, vy: 40 + Math.random() * 120, g: 140,
+                    life: 2.2, vr: (Math.random() - 0.5) * 12,
+                    col: PALETTE[i % PALETTE.length]
+                });
+            }
+        }
+
+        // ---------- lukisan barang (SVG) ----------
+        // (cx, bottomY) ialah tengah-bawah gambar.
+        function drawItemImg(id, cx, bottomY, size) {
+    const sp = itemSprites[id];
+    if (!sp) return;
+    p.drawingContext.drawImage(sp, cx - size / 2, bottomY - size, size, size);
+}
+
+        // ---------- lencana ----------
+        function badge(txt, cx, cy, w, h, fillCol, txtCol, size) {
+            p.push();
+            p.noStroke();
+            p.fill(fillCol[0], fillCol[1], fillCol[2]);
+            p.rect(cx - w / 2, cy - h / 2, w, h, h / 2);
+            p.fill(txtCol[0], txtCol[1], txtCol[2]);
+            p.textFont(UI_FONT);
+            p.textStyle(p.BOLD);
+            p.textSize(size);
+            p.textAlign(p.CENTER, p.CENTER);
+            p.text(txt, cx, cy + 1);
+            p.pop();
+        }
+
+        // ---------- latar pasar raya ----------
+        function drawPlant(x) {
+            p.push();
+            p.translate(x, FLOOR_TOP);
+            p.noStroke();
+            p.fill(232, 121, 90);
+            p.quad(-16, -26, 16, -26, 12, 2, -12, 2);
+            p.fill(205, 98, 68);
+            p.rect(-18, -32, 36, 8, 4);
+            p.fill(88, 194, 116);
+            p.ellipse(-14, -50, 22, 40);
+            p.ellipse(14, -50, 22, 40);
+            p.fill(108, 212, 134);
+            p.ellipse(0, -58, 24, 48);
+            p.pop();
+        }
+
+        function drawBackground(scroll) {
+            const ctx = p.drawingContext;
+
+            // dinding
+            const wall = ctx.createLinearGradient(0, 0, 0, FLOOR_TOP);
+            wall.addColorStop(0, "#e4f1f5");
+            wall.addColorStop(1, "#f9fcfd");
+            ctx.fillStyle = wall;
+            ctx.fillRect(0, 0, W, FLOOR_TOP);
+
+            // siling dan lampu
+            p.noStroke();
+            p.fill(205, 225, 232);
+            p.rect(0, 0, W, 30);
+            const lightOff = scroll * 0.6;
+            for (let i = Math.floor(lightOff / 240) - 1; i < Math.floor(lightOff / 240) + 6; i++) {
+                const x = i * 240 - lightOff;
+                p.fill(255, 255, 255, 235);
+                p.rect(x + 60, 10, 100, 10, 5);
+                p.fill(255, 255, 230, 60);
+                p.rect(x + 50, 20, 120, 6, 3);
+            }
+
+                drawSigns(scroll);
+
+            // rak jauh (bergerak perlahan)
+            const unitW = 200;
+            const off = scroll * 0.3;
+            const first = Math.floor(off / unitW);
+            for (let u = first - 1; u <= first + Math.ceil(W / unitW) + 1; u++) {
+                const x = u * unitW - off;
+                p.noStroke();
+                p.fill(94, 135, 150);
+                p.rect(x + 6, 90, unitW - 12, 170, 10);
+                p.fill(214, 230, 236);
+                p.rect(x + 14, 98, unitW - 28, 154, 6);
+
+                for (let r = 0; r < 3; r++) {
+                    const sy = 140 + r * 50;
+                    for (let kx = 0; kx < 5; kx++) {
+                        const idx = (((u * 31 + r * 7 + kx * 13) % PALETTE.length) + PALETTE.length) % PALETTE.length;
+                        const col = PALETTE[idx];
+                        const tall = ((u + r + kx) % 2 + 2) % 2 === 0;
+                        const ph = tall ? 34 : 24;
+                        const px = x + 22 + kx * 30;
+                        p.fill(col[0], col[1], col[2]);
+                        p.rect(px, sy - ph, 22, ph, 6);
+                        p.fill(255, 255, 255, 120);
+                        p.rect(px + 4, sy - ph + 5, 5, ph - 12, 3);
+                        if (tall) {
+                            // muka kecil pada produk tinggi
+                            p.fill(23, 63, 77);
+                            p.circle(px + 7, sy - ph + 14, 3);
+                            p.circle(px + 15, sy - ph + 14, 3);
+                        }
+                    }
+                    p.fill(94, 135, 150);
+                    p.rect(x + 12, sy, unitW - 24, 7, 3);
+                }
+            }
+
+            // pasu pokok bergerak lebih laju daripada rak
+            const plantOff = scroll * 0.8;
+            const plantFirst = Math.floor(plantOff / 520);
+            for (let i = plantFirst - 1; i < plantFirst + 4; i++) {
+                drawPlant(i * 520 - plantOff + 90);
+            }
+
+            // lantai berjubin
+            const floor = ctx.createLinearGradient(0, FLOOR_TOP, 0, H);
+            floor.addColorStop(0, "#e1ecf0");
+            floor.addColorStop(1, "#c9dce3");
+            ctx.fillStyle = floor;
+            ctx.fillRect(0, FLOOR_TOP, W, H - FLOOR_TOP);
+
+            const tw = 90;
+            const bands = [
+                { y: FLOOR_TOP, h: 14 }, { y: FLOOR_TOP + 14, h: 20 },
+                { y: FLOOR_TOP + 34, h: 28 }, { y: FLOOR_TOP + 62, h: H - FLOOR_TOP - 62 }
+            ];
+            const tileOff = scroll % (tw * 2);
+            p.noStroke();
+            bands.forEach((b, j) => {
+                for (let kk = -2; kk < W / tw + 3; kk++) {
+                    const dark = (((kk + j) % 2) + 2) % 2 === 0;
+                    p.fill(dark ? 214 : 226, dark ? 229 : 238, dark ? 236 : 242, 200);
+                    p.rect(kk * tw - tileOff, b.y, tw, b.h);
+                }
+            });
+
+            p.stroke(94, 135, 150);
+            p.strokeWeight(3);
+            p.line(0, FLOOR_TOP, W, FLOOR_TOP);
+        }
+
+                const FONT_HEAD = '"Bricolage Grotesque","Figtree","Segoe UI",Arial,sans-serif';
+
+        function boldText(txt, x, y, size, fill = "#fff", outline = "rgba(23,63,77,0.9)", ow = 5, align = "center") {
+            const ctx = p.drawingContext;
+            ctx.save();
+            ctx.font = `800 ${size}px ${FONT_HEAD}`;
+            ctx.textAlign = align;
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            if (outline) {
+                ctx.lineWidth = ow;
+                ctx.strokeStyle = outline;
+                ctx.strokeText(txt, x, y);
+            }
+            ctx.fillStyle = fill;
+            ctx.fillText(txt, x, y);
+            ctx.restore();
+        }
+
+                function drawSigns(scroll) {
+            const off = scroll * 0.5;
+            const first = Math.floor(off / 360);
+            const cols = [[232, 121, 90], [54, 117, 136], [240, 160, 60], [80, 168, 118]];
+
+            for (let i = first - 1; i < first + 5; i++) {
+                const x = i * 360 - off + 140;
+                const idx = ((i % 4) + 4) % 4;
+                const c = cols[idx];
+                const sway = Math.sin(frame * 0.03 + i) * 1.5;
+
+                p.stroke(90, 120, 132);
+                p.strokeWeight(3);
+                p.line(x - 42, 30, x - 42 + sway * 0.3, 46);
+                p.line(x + 42, 30, x + 42 + sway * 0.3, 46);
+
+                p.push();
+                p.translate(x + sway, 0);
+                p.noStroke();
+                p.fill(23, 63, 77, 50);
+                p.rect(-66, 50, 132, 44, 16);
+                p.fill(255);
+                p.rect(-67, 44, 134, 44, 16);
+                p.fill(c[0], c[1], c[2]);
+                p.rect(-62, 48, 124, 36, 12);
+                p.fill(255, 255, 255, 70);
+                p.rect(-62, 48, 124, 13, 12);
+                p.pop();
+
+                const dark = `rgb(${(c[0] * 0.55) | 0},${(c[1] * 0.55) | 0},${(c[2] * 0.55) | 0})`;
+                boldText(SIGNS[idx], x + sway, 67, 22, "#fff", dark, 5);
+            }
+        }
+
+                function drawLightBeams(scroll) {
+            const ctx = p.drawingContext;
+            const off = scroll * 0.6;
+            for (let i = Math.floor(off / 240) - 1; i < Math.floor(off / 240) + 6; i++) {
+                const x = i * 240 - off + 110;
+                const g = ctx.createLinearGradient(0, 20, 0, FLOOR_TOP);
+                g.addColorStop(0, "rgba(255,255,235,0.38)");
+                g.addColorStop(1, "rgba(255,255,235,0)");
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(x - 40, 20);
+                ctx.lineTo(x + 40, 20);
+                ctx.lineTo(x + 95, FLOOR_TOP);
+                ctx.lineTo(x - 95, FLOOR_TOP);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function drawFloorShine(scroll) {
+            const ctx = p.drawingContext;
+            const sp = 180;
+            const off = scroll % sp;
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            for (let x = -sp; x < W + sp; x += sp) {
+                const bx = x - off;
+                ctx.beginPath();
+                ctx.moveTo(bx + 30, FLOOR_TOP + 4);
+                ctx.lineTo(bx + 60, FLOOR_TOP + 4);
+                ctx.lineTo(bx + 20, H);
+                ctx.lineTo(bx - 30, H);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function drawVignette() {
+            const ctx = p.drawingContext;
+            const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.65);
+            g.addColorStop(0, "rgba(23,63,77,0)");
+            g.addColorStop(1, "rgba(23,63,77,0.22)");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        function drawHUD() {
+            if (simT <= 0) return;
+            const x = 14, y = H - 70, w = 182, h = 58;
+            p.noStroke();
+            p.fill(23, 63, 77, 50);
+            p.rect(x + 1, y + 4, w, h, 16);
+            p.fill(23, 63, 77, 235);
+            p.rect(x, y, w, h, 16);
+            boldText(`t = ${simT.toFixed(1)} s`, x + 14, y + 17, 16, "#fff", null, 0, "left");
+            boldText(`v = ${simV.toFixed(1)} m/s`, x + 14, y + 37, 16, "#b8d6df", null, 0, "left");
+            p.fill(255, 255, 255, 40);
+            p.rect(x + 14, y + h - 11, w - 28, 6, 3);
+            p.fill(232, 121, 90);
+            p.rect(x + 14, y + h - 11, (w - 28) * Math.min(1, simT / RUN_TIME), 6, 3);
+        }
+
+        function drawShadows() {
+            p.noStroke();
+            p.fill(23, 63, 77, 45);
+            p.ellipse(TROLLEY_X + 2, FLOOR_Y + 2, 240, 16);
+            p.ellipse(CHAR_X + 8, FLOOR_Y + 2, 90, 13);
+        }
+
+        function drawSpeedLines() {
+            if (!(simRunning && simV > 1.5)) return;
+            const count = Math.min(14, Math.floor(simV * 1.5));
+            p.stroke(255, 255, 255, 150);
+            p.strokeWeight(2.5);
+            p.strokeCap(p.ROUND);
+            for (let i = 0; i < count; i++) {
+                const y = 90 + ((i * 97) % 220);
+                const x = W - ((i * 173 + frame * (6 + simV * 3)) % (W + 160));
+                p.line(x, y, x + 28 + simV * 3, y);
+            }
+        }
+
+        // ---------- troli ----------
+
+        function drawWheel(x, y) {
+            p.push();
+            p.translate(x, y);
+            p.stroke(23, 63, 77);
+            p.strokeWeight(3);
+            p.fill(255);
+            p.circle(0, 0, 30);
+            p.rotate(wheelAngle);
+            p.strokeWeight(2.5);
+            for (let i = 0; i < 3; i++) {
+                p.line(0, -11, 0, 11);
+                p.rotate(Math.PI / 3);
+            }
+            p.noStroke();
+            p.fill(232, 121, 90);
+            p.circle(0, 0, 9);
+            p.pop();
+        }
+
+        function drawTrolley(sink, bounce) {
+            p.push();
+            p.translate(TROLLEY_X, FLOOR_Y + bounce);
+            p.strokeJoin(p.ROUND);
+            p.strokeCap(p.ROUND);
+
+            drawWheel(-64, -15);
+            drawWheel(66, -15);
+
+            p.translate(0, sink);
+            p.scale(1 + 0.05 * bump, 1 - 0.07 * bump);
+
+            // penyokong dan rak bawah
+            p.stroke(23, 63, 77);
+            p.strokeWeight(5);
+            p.line(-62, -42, -62, -20);
+            p.line(64, -42, 64, -20);
+            p.strokeWeight(3);
+            p.fill(190, 208, 216);
+            p.rect(-86, -48, 176, 9, 4);
+
+            // label jisim: melekat pada rangka troli (antara dua roda), nilai tebal
+            labelPill(`m = ${fmt(currentMass())} kg`, 2, -22, 112, 30, [23, 63, 77], [255, 255, 255], 18);
+
+            // bakul (belakang)
+            p.fill(222, 237, 242, 235);
+            p.strokeWeight(3);
+            p.quad(-112, -128, 116, -128, 92, -58, -88, -58);
+
+            // barang dalam bakul: baris atas dilukis dahulu supaya baris bawah di hadapan
+            basketLayerFresh();
+const jit = simRunning ? Math.sin(frame * 0.6) * Math.min(2, simV * 0.15) : 0;   // seluruh timbunan bergetar sekali, bukan satu-satu
+p.drawingContext.drawImage(layerCanvas, -LAYER.OX, -LAYER.OY + jit, LAYER.W, LAYER.H);
+
+            // jaring bakul (depan)
+            p.stroke(54, 117, 136, 150);
+            p.strokeWeight(1.5);
+            [-80, -104].forEach(y => {
+                const t = (-58 - y) / 70;
+                p.line(-88 - 24 * t, y, 92 + 24 * t, y);
+            });
+            [0.2, 0.4, 0.6, 0.8].forEach(u => {
+                p.line(-88 + 180 * u, -58, -112 + 228 * u, -128);
+            });
+
+            p.stroke(23, 63, 77);
+            p.strokeWeight(3);
+            p.noFill();
+            p.quad(-112, -128, 116, -128, 92, -58, -88, -58);
+            p.strokeWeight(5);
+            p.line(-112, -128, 116, -128);
+
+            // pemegang
+            p.strokeWeight(5);
+            p.line(-112, -128, -132, -150);
+            p.stroke(232, 121, 90);
+            p.strokeWeight(10);
+            p.line(-156, -150, -130, -150);
+
+            p.pop();
+
+            handle = { x: TROLLEY_X - 143, y: FLOOR_Y + bounce + sink - 150 };
+        }
+
+        // ---------- penolak troli (comel, kepala besar) ----------
+        function pusherPose(effort) {
+            const lean = 0.08 + 0.36 * effort;
+            const hip = { x: CHAR_X, y: 262 };
+            const sh = { x: hip.x + Math.sin(lean) * 48, y: hip.y - Math.cos(lean) * 48 };
+            return { lean, hip, sh };
+        }
+
+        function drawPusherBody(effort, pose) {
+            const { lean, hip } = pose;
+            const girl = characterGender === "girl";
+            const moving = simRunning && simV > 0.05;
+            const amp = moving ? Math.min(1, 0.35 + simV * 0.12) : 0;
+            const swing = Math.sin(stridePhase) * amp;
+            const legs = [
+                { dx: swing, lift: Math.max(0, Math.cos(stridePhase)) * amp },
+                { dx: -swing, lift: Math.max(0, -Math.cos(stridePhase)) * amp }
+            ];
+
+            // kaki pendek dan kasut bulat
+            p.strokeCap(p.ROUND);
+            legs.forEach((lg, i) => {
+                const fx = hip.x + lg.dx * 40 + 6;
+                const fy = FLOOR_Y - lg.lift * 12;
+                p.stroke(girl ? [74, 84, 111] : [35, 70, 95]);
+                p.strokeWeight(15);
+                p.line(hip.x + (i ? 5 : -5), hip.y, fx, fy - 7);
+                p.noStroke();
+                p.fill(255);
+                p.ellipse(fx + 7, fy - 4, 32, 15);
+                p.fill(232, 121, 90);
+                p.rect(fx - 4, fy - 8, 9, 8, 3);
+            });
+
+            // badan dan kepala (dalam bingkai yang condong ke hadapan)
+            p.push();
+            p.translate(hip.x, hip.y);
+            p.rotate(lean);
+            p.noStroke();
+
+            if (girl) {
+                p.fill(74, 144, 165);
+                p.rect(-22, -54, 44, 62, 18);
+                p.triangle(-24, 0, 24, 0, 0, 20);
+            } else {
+                p.fill(232, 121, 90);
+                p.rect(-22, -54, 44, 60, 18);
+                p.fill(255, 255, 255, 140);
+                p.rect(-22, -30, 44, 7);
+            }
+
+            drawHead(effort, girl);
+            p.pop();
+        }
+
+        function drawHead(effort, girl) {
+            const hx = 6;
+            const cy = -92;
+
+            // Ekspresi ikut beban troli (bukan lagi marah):
+            //  ringan   -> ceria, senyum lebar
+            //  sederhana -> fokus, senyum kecil
+            //  berat    -> penat tapi comel: kening risau, mulut "o", peluh
+            //  selesai  -> gembira, mata ^ ^
+            const load = (currentMass() - TROLLEY_KG) / (MAX_KG - TROLLEY_KG);
+            const finished = simDone && !simRunning;
+            const mood = finished ? "cheer" : load < 0.35 ? "happy" : load < 0.7 ? "focus" : "strain";
+            const ink = [60, 45, 40];
+
+            if (girl) {
+                // tudung
+                p.noStroke();
+                p.fill(255, 214, 228);
+                p.ellipse(hx - 2, cy + 2, 92, 96);
+                p.arc(hx - 2, cy + 18, 92, 76, 0, p.PI);
+            }
+
+            // muka besar
+            p.noStroke();
+            p.fill(250, 206, 168);
+            p.ellipse(hx, cy, girl ? 66 : 74, girl ? 68 : 72);
+
+            // pipi
+            p.fill(255, 130, 130, 140);
+            p.ellipse(hx - 20, cy + 14, 14, 9);
+            p.ellipse(hx + 20, cy + 14, 14, 9);
+
+            // mata
+            if (mood === "cheer") {
+                p.noFill();
+                p.stroke(ink[0], ink[1], ink[2]);
+                p.strokeWeight(3.5);
+                p.strokeCap(p.ROUND);
+                [-11, 11].forEach(dx => p.arc(hx + dx, cy + 2, 14, 12, p.PI, p.TWO_PI));
+            } else {
+                const ew = mood === "strain" ? 18 : 16;
+                const eh = mood === "strain" ? 22 : 20;
+                p.noStroke();
+                [-11, 11].forEach(dx => {
+                    p.fill(255);
+                    p.ellipse(hx + dx, cy - 2, ew, eh);
+                    p.fill(35, 40, 55);
+                    p.ellipse(hx + dx + 2, cy - 1, 10, 14);
+                    p.fill(255);
+                    p.circle(hx + dx + 4, cy - 5, 4);
+                    p.circle(hx + dx, cy + 3, 2);
+                });
+            }
+
+            // kening
+            p.noFill();
+            p.stroke(ink[0], ink[1], ink[2]);
+            p.strokeWeight(3.5);
+            p.strokeCap(p.ROUND);
+            if (mood === "strain") {
+                // risau: hujung dalam naik
+                p.line(hx - 20, cy - 15, hx - 5, cy - 21);
+                p.line(hx + 5, cy - 21, hx + 20, cy - 15);
+            } else if (mood === "focus") {
+                // tenang dan fokus: hampir mendatar
+                p.line(hx - 19, cy - 17, hx - 4, cy - 18);
+                p.line(hx + 4, cy - 18, hx + 19, cy - 17);
+            } else {
+                // ceria: kening melengkung ke atas
+                p.arc(hx - 11, cy - 16, 16, 8, p.PI + 0.35, p.TWO_PI - 0.35);
+                p.arc(hx + 11, cy - 16, 16, 8, p.PI + 0.35, p.TWO_PI - 0.35);
+            }
+
+            // mulut
+            p.stroke(160, 70, 60);
+            p.strokeWeight(3);
+            if (mood === "happy" || mood === "cheer") {
+                // senyum lebar terbuka dengan lidah
+                p.fill(130, 45, 55);
+                p.arc(hx, cy + 13, 24, 20, 0, p.PI, p.CHORD);
+                p.noStroke();
+                p.fill(255, 150, 150);
+                p.ellipse(hx, cy + 19.5, 12, 5);
+            } else if (mood === "focus") {
+                // senyum kecil
+                p.noFill();
+                p.arc(hx, cy + 15, 16, 10, 0, p.PI);
+            } else {
+                // mulut "o" kecil kerana penat
+                p.fill(130, 45, 55);
+                p.ellipse(hx, cy + 20, 10, 12);
+            }
+
+            // peluh (bila fokus semasa bergerak, atau bila beban berat)
+            if (mood === "strain" || (mood === "focus" && simRunning)) {
+                const drop = (frame * 1.2) % 26;
+                p.noStroke();
+                p.fill(120, 190, 235, 255 - drop * 8);
+                p.ellipse(hx - 36, cy - 14 + drop, 7, 11);
+                if (mood === "strain") {
+                    const drop2 = (frame * 1.2 + 13) % 26;
+                    p.fill(120, 190, 235, 255 - drop2 * 8);
+                    p.ellipse(hx + 40, cy - 10 + drop2, 6, 10);
+                }
+            }
+
+            // topi comel (lelaki)
+            if (!girl) {
+                p.noStroke();
+                p.fill(54, 117, 136);
+                p.arc(hx, cy - 10, 78, 62, p.PI, p.TWO_PI);
+                p.fill(35, 90, 108);
+                p.ellipse(hx + 34, cy - 10, 38, 10);
+                p.fill(244, 189, 80);
+                p.circle(hx, cy - 42, 10);
+            } else {
+                // jepit bunga di tudung
+                p.noStroke();
+                p.fill(232, 121, 90);
+                p.circle(hx + 26, cy - 30, 12);
+                p.fill(255, 235, 150);
+                p.circle(hx + 26, cy - 30, 5);
+            }
+        }
+
+        function drawPusherArms(pose) {
+            const { sh } = pose;
+            const girl = characterGender === "girl";
+            const sleeve = girl ? [74, 144, 165] : [232, 121, 90];
+
+            [{ dx: -6, dy: 6, dark: true }, { dx: 0, dy: 0, dark: false }].forEach(arm => {
+                const sx = sh.x + arm.dx;
+                const sy = sh.y + arm.dy;
+                const hx = handle.x + (arm.dark ? -9 : 4);
+                const hy = handle.y + (arm.dark ? 2 : 0);
+                const cx = (sx + hx) / 2;
+                const cy = (sy + hy) / 2 + 14;
+
+                p.noFill();
+                p.stroke(sleeve[0] * (arm.dark ? 0.85 : 1), sleeve[1] * (arm.dark ? 0.85 : 1), sleeve[2] * (arm.dark ? 0.85 : 1));
+                p.strokeWeight(14);
+                p.strokeCap(p.ROUND);
+                p.beginShape();
+                p.vertex(sx, sy);
+                p.quadraticVertex(cx, cy, hx, hy);
+                p.endShape();
+
+                p.noStroke();
+                p.fill(250, 206, 168);
+                p.circle(hx, hy, 16);
+            });
+        }
+
+        // ---------- label berbentuk pil: nilai tebal, jelas dan melekat pada objek ----------
+                function labelPill(txt, cx, cy, w, h, fillCol, txtCol, size) {
+            p.push();
+            p.noStroke();
+            p.fill(23, 63, 77, 45);
+            p.rect(cx - w / 2 + 1, cy - h / 2 + 3, w, h, h / 2);
+            p.fill(255);
+            p.rect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4, h / 2 + 2);
+            p.fill(fillCol[0], fillCol[1], fillCol[2]);
+            p.rect(cx - w / 2, cy - h / 2, w, h, h / 2);
+            p.pop();
+            boldText(txt, cx, cy + 1, size, "#fff", null, 0);
+        }
+
+        // ---------- anak panah daya: bermula dari watak dan hujungnya menyentuh troli ----------
+                function drawForceArrow(F) {
+            if (F <= 0) return;
+            const ctx = p.drawingContext;
+            const tipX = TROLLEY_X - 96;
+            const y0 = 246;
+            const len = 130 + F * 0.35;
+            const x0 = tipX - len;
+            const head = 32, th = 40, hh = 27;
+            const bodyW = len - head + 8;
+            const wob = simRunning ? Math.sin(frame * 0.5) * 2 : 0;
+            const pulse = 0.5 + 0.5 * Math.sin(frame * 0.12);
+
+            const path = (pad) => {
+                ctx.beginPath();
+                ctx.roundRect(x0 - pad, y0 - th / 2 - pad, bodyW + pad * 2, th + pad * 2, th / 2 + pad);
+                ctx.moveTo(tipX - head - pad, y0 - hh - pad);
+                ctx.lineTo(tipX + pad + 3, y0);
+                ctx.lineTo(tipX - head - pad, y0 + hh + pad);
+                ctx.closePath();
+            };
+
+            ctx.save();
+            ctx.translate(wob, 0);
+
+            ctx.shadowColor = `rgba(232,121,90,${0.45 + 0.35 * pulse})`;
+            ctx.shadowBlur = 16 + 12 * pulse;
+            ctx.fillStyle = "#fff";
+            path(3.5);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            const g = ctx.createLinearGradient(x0, 0, tipX, 0);
+            g.addColorStop(0, "#f4a98e");
+            g.addColorStop(1, "#d9583a");
+            ctx.fillStyle = g;
+            path(0);
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            ctx.beginPath();
+            ctx.roundRect(x0 + 6, y0 - th / 2 + 3, bodyW - 40, 8, 4);
+            ctx.fill();
+            ctx.restore();
+
+            boldText(`F = ${F} N`, x0 + (len - head) / 2 + 4 + wob, y0 + 1, 22, "#fff", "#a63f25", 5);
+        }
+
+        // ---------- "Jom tolak!" : gelembung koral yang jelas, rapat dengan kepala watak ----------
+                function drawHint(F) {
+            if (simRunning || simT > 0) return;
+            const txt = F <= 0 ? "Daya = 0 N" : "Jom tolak!";
+            const col = F <= 0 ? [23, 63, 77] : [232, 121, 90];
+            const dark = F <= 0 ? "rgba(0,0,0,0.5)" : "#a63f25";
+            const bob = Math.sin(frame * 0.07) * 3;
+            const cx = CHAR_X + 30, cy = 80;
+            const w = 164, h = 50;
+
+            p.push();
+            p.translate(0, bob);
+            p.noStroke();
+            p.fill(23, 63, 77, 45);
+            p.rect(cx - w / 2, cy - h / 2 + 5, w, h, 25);
+            p.fill(255);
+            p.rect(cx - w / 2 - 3, cy - h / 2 - 3, w + 6, h + 6, 28);
+            p.triangle(cx - 22, cy + h / 2, cx + 10, cy + h / 2, cx - 6, cy + h / 2 + 22);
+            p.fill(col[0], col[1], col[2]);
+            p.rect(cx - w / 2, cy - h / 2, w, h, 25);
+            p.triangle(cx - 17, cy + h / 2 - 1, cx + 5, cy + h / 2 - 1, cx - 6, cy + h / 2 + 17);
+            p.pop();
+
+            boldText(txt, cx, cy + 1 + bob, 26, "#fff", dark, 5);
+        }
+  
+
+        // ---------- barang terbang masuk / keluar troli ----------
+        function updateFlyers(dt) {
+            const tx = TROLLEY_X;
+            const ty = FLOOR_Y - 90;
+
+            for (let i = flyers.length - 1; i >= 0; i--) {
+                const f = flyers[i];
+                f.t += dt / f.dur;
+
+                if (f.t >= 1) {
+                    if (f.kind === "in") {
+                        displayCounts[f.id] = Math.min(displayCounts[f.id] + 1, counts[f.id]);
+                        bump = 1;
+                        for (let s = 0; s < 6; s++) {
+                            spawn({
+                                type: "spark", layer: "front",
+                                x: tx + (Math.random() - 0.5) * 100, y: ty - 10,
+                                vx: (Math.random() - 0.5) * 140, vy: -50 - Math.random() * 70, g: 200,
+                                life: 0.5, size: 6, vr: 5,
+                                col: s % 2 ? [244, 189, 80] : [126, 200, 170]
+                            });
+                        }
+                    }
+                    flyers.splice(i, 1);
+                    continue;
+                }
+
+                const t = f.t;
+                let x, y, alpha = 1;
+
+                if (f.kind === "in") {
+                    x = f.sx + (tx - f.sx) * t;
+                    y = f.sy + (ty - f.sy) * t - 120 * Math.sin(Math.PI * t);
+                } else {
+                    x = tx + (f.ex - tx) * t;
+                    y = ty + (f.ey - ty) * t - 70 * Math.sin(Math.PI * t);
+                    alpha = 1 - t;
+                }
+
+                const ctx = p.drawingContext;
+                ctx.globalAlpha = alpha;
+                p.push();
+                p.translate(x, y);
+                p.rotate(t * 5 * (f.kind === "in" ? 1 : -1));
+                drawItemImg(f.id, 0, 30, 60);
+                p.pop();
+                ctx.globalAlpha = 1;
+            }
+        }
+    };
+
+    // =========================================================
+    // MULA
+    // =========================================================
+    buildShelf();
+    renderTable();
+    updateValues();
+    updateShelf();
+
+    document.fonts.load('800 20px "Bricolage Grotesque"');
+    graphP5 = new p5(graphSketch);
+    simP5 = new p5(simulationSketch);
+
+    if (graphP5) graphP5.redraw();
+</script>
+
+</body>
+</html>

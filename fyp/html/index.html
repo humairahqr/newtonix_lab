@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hukum Gerakan Newton Kedua | Hab Pembelajaran</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Fail gaya baharu (berdiri sendiri). Letak home.css dalam folder css/ -->
+    <link rel="stylesheet" href="../css/home.css">
+</head>
+
+<body>
+    <header class="navbar">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">⚛</span>
+            <span>
+                <strong data-en="Newton's Second Law"
+                        data-bm="Hukum Gerakan Newton Kedua">
+                    Newton's Second Law
+                </strong>
+                <small data-en="Force &amp; Acceleration"
+                       data-bm="Daya dan Pecutan">
+                    Force &amp; Acceleration
+                </small>
+            </span>
+        </a>
+
+        <nav>
+            <a href="index.html"
+               data-en="Home"
+               data-bm="Laman Utama">Home</a>
+
+            <a href="lesson_plan.html"
+               data-en="Lesson Plan"
+               data-bm="Rancangan Pengajaran">Lesson Plan</a>
+
+            <a href="simulation.html"
+               data-en="Simulation Lab"
+               data-bm="Makmal Simulasi">Simulation Lab</a>
+
+            <div class="language-switch" aria-label="Choose language">
+                <button type="button"
+                        data-language="en"
+                        aria-pressed="true">EN</button>
+
+                <button type="button"
+                        data-language="bm"
+                        aria-pressed="false">BM</button>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <span class="eyebrow"
+                      data-en="Interactive Physics Learning"
+                      data-bm="Pembelajaran Fizik Interaktif">
+                    Interactive Physics Learning
+                </span>
+
+                <h1>
+                    <span data-en="Explore the Science of"
+                          data-bm="Terokai Sains">
+                        Explore the Science of
+                    </span>
+                    <br>
+                    <span data-en="Force &amp; Acceleration"
+                          data-bm="Daya dan Pecutan">
+                        Force &amp; Acceleration
+                    </span>
+                </h1>
+
+                <p data-en="Discover Newton's Second Law through a digital lesson plan, guided teaching activities and an interactive physics simulation."
+                   data-bm="Terokai Hukum Gerakan Newton Kedua melalui rancangan pengajaran digital dan simulasi fizik interaktif.">
+                    Discover Newton's Second Law through a digital
+                    lesson plan, guided teaching activities and an
+                    interactive physics simulation.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="guided-learning.html"
+                       class="primary-btn"
+                       data-en="Start Learning →"
+                       data-bm="Mula Belajar →">
+                        Start Learning →
+                    </a>
+
+                    <a href="simulation.html"
+                       class="ghost-btn"
+                       data-en="Open Simulation"
+                       data-bm="Buka Simulasi">
+                        Open Simulation
+                    </a>
+                </div>
+            </div>
+
+            <!-- Simulasi mini yang bergerak: daya menolak jisim, pecutan makin laju -->
+            <div class="hero-visual" aria-hidden="true">
+                <div class="sim-preview">
+
+                    <div class="sim-graph">
+                        <span data-en="a against F"
+                              data-bm="a melawan F">a against F</span>
+                        <svg viewBox="0 0 200 90" role="img">
+                            <line x1="14" y1="76" x2="194" y2="76" stroke="#b8d6df" stroke-width="1.5"/>
+                            <line x1="14" y1="8"  x2="14"  y2="76" stroke="#b8d6df" stroke-width="1.5"/>
+                            <line x1="14" y1="76" x2="190" y2="16" stroke="#367588" stroke-width="3" stroke-linecap="round"/>
+                            <circle r="6" fill="#e8795a">
+                                <animateMotion dur="6s" repeatCount="indefinite"
+                                               path="M14 76 L190 16"
+                                               keyPoints="0;1;1" keyTimes="0;0.7;1"
+                                               calcMode="linear"/>
+                            </circle>
+                        </svg>
+                    </div>
+
+                    <div class="sim-readout">
+                        <small data-en="Acceleration"
+                               data-bm="Pecutan">Acceleration</small>
+                        <b>3.0 m s⁻²</b>
+                    </div>
+
+                    <div class="sim-scene">
+                        <div class="sim-mover">
+                            <div class="sim-arrow"><em>60 N</em></div>
+                            <div class="sim-block">20 kg</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="formula-card">
+                    <span data-en="Newton's Second Law"
+                          data-bm="Hukum Gerakan Newton Kedua">
+                        Newton's Second Law
+                    </span>
+                    <strong>F = ma</strong>
+                    <p data-en="Force · Mass · Acceleration"
+                       data-bm="Daya · Jisim · Pecutan">
+                        Force · Mass · Acceleration
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Apa yang ada dalam makmal -->
+        <section class="feature-strip" aria-label="Simulation features">
+            <div class="feature">
+                <div class="feature-icon">🎚️</div>
+                <h3 data-en="Force and mass sliders"
+                    data-bm="Slider daya dan jisim">Force and mass sliders</h3>
+                <p data-en="Change force from 0–100 N and mass from 1–100 kg."
+                   data-bm="Ubah daya 0–100 N dan jisim 1–100 kg.">
+                    Change force from 0–100 N and mass from 1–100 kg.
+                </p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">🎬</div>
+                <h3 data-en="Real-time animation"
+                    data-bm="Animasi masa nyata">Real-time animation</h3>
+                <p data-en="Watch the character speed up or slow down instantly."
+                   data-bm="Lihat karakter memecut atau perlahan serta-merta.">
+                    Watch the character speed up or slow down instantly.
+                </p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">📈</div>
+                <h3 data-en="Live graphs"
+                    data-bm="Graf langsung">Live graphs</h3>
+                <p data-en="Plot a against F and a against 1/m as you adjust."
+                   data-bm="Plot a melawan F dan a melawan 1/m semasa anda laraskan.">
+                    Plot a against F and a against 1/m as you adjust.
+                </p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">🧮</div>
+                <h3 data-en="Step-by-step working"
+                    data-bm="Langkah pengiraan">Step-by-step working</h3>
+                <p data-en="See a = F/m worked out for every value you choose."
+                   data-bm="Lihat a = F/m dikira untuk setiap nilai pilihan anda.">
+                    See a = F/m worked out for every value you choose.
+                </p>
+            </div>
+        </section>
+
+        <section class="learning-section">
+            <div class="section-heading">
+                <span class="eyebrow"
+                      data-en="Your learning space"
+                      data-bm="Ruang pembelajaran anda">
+                    Your learning space
+                </span>
+
+                <h2 data-en="Where would you like to begin?"
+                    data-bm="Di manakah anda ingin bermula?">
+                    Where would you like to begin?
+                </h2>
+
+                <p data-en="Explore the lesson or enter the simulation lab."
+                   data-bm="Terokai rancangan pengajaran atau masuk ke makmal simulasi.">
+                    Explore the lesson or enter the simulation lab.
+                </p>
+            </div>
+
+            <div class="learning-cards">
+                <article class="learning-card">
+                    <div class="card-icon">📘</div>
+
+                    <span class="card-label"
+                          data-en="Plan"
+                          data-bm="Rancangan">
+                        Plan
+                    </span>
+
+                    <h3 data-en="Digital Lesson Plan"
+                        data-bm="Rancangan Pengajaran Digital">
+                        Digital Lesson Plan
+                    </h3>
+
+                    <p data-en="Explore the lesson objectives, learning standards, teaching activities and lesson sequence."
+                       data-bm="Terokai objektif pembelajaran, standard pembelajaran, aktiviti pengajaran dan urutan pembelajaran.">
+                        Explore the lesson objectives, learning standards,
+                        teaching activities and lesson sequence.
+                    </p>
+
+                    <a href="lesson_plan.html"
+                       class="text-link"
+                       data-en="View Lesson Plan →"
+                       data-bm="Lihat Rancangan Pengajaran →">
+                        View Lesson Plan →
+                    </a>
+                </article>
+
+                <article class="learning-card">
+                    <div class="card-icon">🎮</div>
+
+                    <span class="card-label"
+                          data-en="Explore"
+                          data-bm="Terokai">
+                        Explore
+                    </span>
+
+                    <h3 data-en="Simulation Lab"
+                        data-bm="Makmal Simulasi">
+                        Simulation Lab
+                    </h3>
+
+                    <p data-en="Adjust force and mass, observe acceleration and explore the relationship between variables."
+                       data-bm="Ubah nilai daya dan jisim, perhatikan pecutan serta terokai hubungan antara pemboleh ubah.">
+                        Adjust force and mass, observe acceleration
+                        and explore the relationship between variables.
+                    </p>
+
+                    <a href="simulation.html"
+                       class="text-link"
+                       data-en="Enter Simulation →"
+                       data-bm="Masuk ke Simulasi →">
+                        Enter Simulation →
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <!-- Urutan sebenar, jadi bernombor -->
+        <section class="how-section">
+            <div class="how-inner">
+                <h2 data-en="How to use the simulation"
+                    data-bm="Cara menggunakan simulasi">
+                    How to use the simulation
+                </h2>
+
+                <ol class="steps">
+                    <li class="step">
+                        <h3 data-en="Adjust" data-bm="Laraskan">Adjust</h3>
+                        <p data-en="Set the force and the mass with the sliders."
+                           data-bm="Tetapkan daya dan jisim menggunakan slider.">
+                            Set the force and the mass with the sliders.
+                        </p>
+                    </li>
+                    <li class="step">
+                        <h3 data-en="Observe" data-bm="Perhatikan">Observe</h3>
+                        <p data-en="Press play and watch the motion and the graph respond."
+                           data-bm="Tekan main dan lihat gerakan serta graf berubah.">
+                            Press play and watch the motion and the graph respond.
+                        </p>
+                    </li>
+                    <li class="step">
+                        <h3 data-en="Understand" data-bm="Fahami">Understand</h3>
+                        <p data-en="Read the working and link what you saw to a = F/m."
+                           data-bm="Baca langkah pengiraan dan kaitkan dengan a = F/m.">
+                            Read the working and link what you saw to a = F/m.
+                        </p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <footer data-en="Newton's Second Law Learning Hub · Force &amp; Acceleration"
+            data-bm="Hab Pembelajaran Hukum Gerakan Newton Kedua · Daya dan Pecutan">
+        Newton's Second Law Learning Hub · Force &amp; Acceleration
+    </footer>
+
+    <script src="../js/portal.js"></script>
+    <script src="../js/language.js"></script>
+</body>
+</html>
