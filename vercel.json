@@ -1,8 +1,10 @@
+
 {
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
-      "destination": "/fyp/html/index.html"
+      "destination": "/fyp/html/index.html",
+      "permanent": false
     }
   ]
 }
